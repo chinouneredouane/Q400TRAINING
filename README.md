@@ -8,13 +8,20 @@ Offline pilot web app (PWA) for the **Dash 8-Q400 type-rating ground course** of
 - **Search** across all chapters.
 - **Progress** saved on the device; **offline** once loaded (service worker).
 
+## QRH (like 737 STATION)
+- **Non-Normal**: ⚡ quick-action grid (engine fire/failure, evacuation, rapid depressurization, smoke, propeller overspeed, control jams, emergency/forced landing, airstart, loss of generated power, alternate gear extension), then every QRH section 4–14 with search. Each checklist has tickable steps with a progress bar, Reset and Mark all done, conditions, Yes/No branches, notes/cautions/warnings and links to the checklists it refers to.
+- Checklists read from **scanned QRH pages** are marked “scan” and link to the **original page image** — always check them against it.
+- **Normal**: cockpit preparation and the normal checklist, tick line by line.
+- **Perf · Diagrams**: QRH performance charts and tables, icing pages, system schematics and annunciator pages as images (zoom, rotate).
+- Updating: devices that unlocked an older pack are asked for the crew password once more.
+
 ## MEL guide and manual library
 - **MEL guide** (like 737 STATION): pick the ATA chapter → the item → see repair category, number installed/required, (M)/(O), tick each dispatch condition, read the placard, the (O) operating procedure and the (M) maintenance procedure, and open the MEL page.
 - **Library**: AFM, AOM and MEL Procedures, page by page, with chapter/section index, go-to-page, search across all manuals (with highlight), ← → keys, text size.
 - **Search** in the menu covers the course notes and the manuals together; every course chapter has a "Find in AFM / AOM / MEL" button and a link to its MEL ATA chapter.
 
 ### Manuals are encrypted
-The AFM, AOM and MEL are proprietary, so they are stored only as `pack.enc` (AES-256-GCM, PBKDF2-SHA256). Nobody can read them without the **crew password**. Open **🔑 Unlock manuals** (or MEL / Library) once and enter it: the manuals are saved on the device and work offline. Share the password privately with trainees, **never in this repo**.
+The QRH, AFM, AOM and MEL are proprietary, so they are stored only as `pack.enc` (AES-256-GCM, PBKDF2-SHA256). Nobody can read them without the **crew password**. Open **🔑 Unlock manuals** (or MEL / Library) once and enter it: the manuals are saved on the device and work offline. Share the password privately with trainees, **never in this repo**.
 
 ## Install on a phone
 1. Open the GitHub Pages link in **Safari** (iPhone) or **Chrome** (Android).

@@ -189,6 +189,69 @@ pre.page{background:#0a0e13;border:1px solid var(--line);border-radius:10px;padd
 .crewBox{background:#0f2233;border:1px solid #2b5b80;border-radius:12px;padding:12px 16px;margin:16px 0}.crewBox .cbh{font-weight:700;color:#8fd4ff;margin-bottom:6px}.crewBox p{margin:6px 0}.crewBox .case{display:block;margin-top:8px;color:#fff}
 .mItem .bd{display:flex;flex-wrap:wrap;gap:2px;justify-content:flex-end;max-width:46%}
 @media (max-width:860px){.mItem{flex-wrap:wrap}.mItem .bd{max-width:100%;justify-content:flex-start;width:100%;padding-left:86px}.verdict{flex-direction:column;align-items:flex-start;gap:2px}}
+/* QRH */
+.qtabs{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;margin-top:6px}
+.qtabs a{flex:1;text-align:center;padding:9px 6px;border-radius:9px;text-decoration:none;color:var(--muted);font-weight:600;font-size:14px}
+.qtabs a.on{background:#3a2a0c;color:var(--amber)}
+.qh small{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0 8px}
+.ck{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);text-decoration:none;color:var(--text);font-size:14px;margin:6px 0}
+.ck:hover{border-color:var(--amber)}
+.ck.quick{border-color:rgba(255,95,86,.5);background:rgba(255,95,86,.07);font-weight:600}
+.ck .pg{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--amber);min-width:40px}
+.ck .tt{flex:1}.ck i{font-style:normal;font-size:10px;border-radius:5px;padding:0 4px;margin-left:4px;vertical-align:1px}
+.ck i.alt{border:1px solid #5a6a7d;color:#9fb0c3}.ck i.scan{border:1px solid #7a5a1d;color:var(--amber)}
+.ckdone{color:var(--green);font-size:12px;font-weight:700;white-space:nowrap}.ckpart{color:var(--amber);font-size:12px;font-family:ui-monospace,Menlo,monospace}
+details.sec{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--panel)}
+details.sec summary{cursor:pointer;padding:12px 14px;font-size:14.5px;list-style:none}
+details.sec summary::-webkit-details-marker{display:none}
+details.sec summary b{display:inline-block;min-width:26px;color:var(--amber);font-family:ui-monospace,Menlo,monospace}
+details.sec summary .cnt{float:right;color:var(--muted)}details.sec[open] summary{border-bottom:1px solid var(--line)}
+.secBody{padding:4px 10px 8px}
+.eyebrow{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--amber);letter-spacing:.5px}
+h2.ckT{margin:4px 0 10px;font-size:21px;line-height:1.3}
+.warnTip{border-color:#7a5a1d!important;background:#21190a!important}
+.ckbar{display:flex;align-items:center;gap:10px;margin:10px 0 8px;position:sticky;top:calc(52px + env(safe-area-inset-top));background:var(--bg);padding:8px 0;z-index:5}
+.bar.wide{flex:1;width:auto;height:8px;background:var(--panel2);border-radius:6px;overflow:hidden}.bar.wide i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}
+#ckTxt{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--muted);min-width:46px;text-align:right}
+.btn.sm{padding:6px 12px;font-size:13px}
+.qsteps{margin:6px 0}
+.qstep{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:7px 0;color:var(--text);font:inherit;font-size:15.5px;cursor:pointer;transition:background .15s,border-color .15s;touch-action:manipulation}
+.qstep .num{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--panel2);font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--amber);border:1px solid var(--line)}
+.qstep.done{background:rgba(61,220,132,.12);border-color:var(--green)}.qstep.done .num{background:var(--green);color:#06210f;border-color:var(--green)}.qstep.done .ln{color:#b9f5d2}
+.qsteps .ln{display:flex;align-items:baseline;gap:6px;flex:1;min-width:0}
+.qsteps .ln .lk{flex:0 1 auto}.qsteps .ln .dots{flex:1;border-bottom:1px dotted #4a5a6d;transform:translateY(-4px);min-width:12px}.qsteps .ln .lv{font-weight:700;text-align:right;max-width:55%;color:#fff}
+.qstep.done .ln .lv{color:#d6ffe6}
+.qsteps .ln.tbl{padding:4px 14px 4px 56px;font-size:14px;color:#c9d4df}
+.qcond{font-weight:700;margin:16px 0 4px;color:#fff;font-size:14.5px}
+.qtext{padding:3px 0 3px 14px;font-size:14.5px;color:#d5dee8}
+.qbr{display:inline-block;margin:10px 0 2px;padding:2px 12px;border-radius:6px;font-weight:700;font-size:13px}.qbr.y{background:#10261a;color:var(--green);border:1px solid #1f5c3a}.qbr.n{background:#2a1212;color:#ff8a84;border:1px solid #6a2a2a}
+.qnote{border-left:3px solid var(--accent);background:rgba(76,194,255,.07);border-radius:0 10px 10px 0;padding:9px 12px;margin:8px 0;font-size:14px}
+.qnote.caution{border-color:var(--amber);background:rgba(255,179,64,.08)}.qnote.warning{border-color:var(--red);background:rgba(255,95,86,.09)}.qnote.warning b{color:#ff8a84}
+.xref{display:block;margin:-3px 0 8px 56px;font-size:13px;color:var(--accent);text-decoration:none}
+.nchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.nchips .chip{text-decoration:none;font-size:13px;padding:6px 11px;border:1px solid var(--line);border-radius:20px;color:var(--muted)}
+.nchips .chip.on{border-color:var(--amber);color:var(--amber)}.nchips .chip.okc{border-color:var(--green);color:var(--green)}
+.ncCard{background:#f4f1e8;color:#14181d;border-radius:14px;padding:16px;margin-top:14px}
+.ncPg{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#7d7564;text-align:center}
+.ncTitle{text-align:center;font-size:17px;letter-spacing:1px;margin:2px 0 10px;color:#14181d}
+.ncH{font-weight:800;margin:14px 0 4px;font-size:14px}
+.ncN{font-size:13px;font-style:italic;color:#4d4738;margin:8px 2px}
+.ncItem{display:flex;align-items:baseline;gap:8px;width:100%;background:#fff;border:1px solid #d8d2c2;border-radius:10px;padding:12px;margin:6px 0;font:inherit;font-size:15.5px;color:#14181d;text-align:left;cursor:pointer;touch-action:manipulation}
+.ncItem .box{flex:none;width:22px;height:22px;border:2px solid #8a8370;border-radius:6px;display:grid;place-items:center;font-weight:800;transform:translateY(4px);font-size:14px}
+.ncItem .dots{flex:1;border-bottom:2px dotted #b9b19c;min-width:10px}.ncItem .lv{font-weight:800;text-align:right}
+.ncItem.done{background:#d9f7e5;border-color:#22a35a}.ncItem.done .box{background:#22a35a;border-color:#22a35a;color:#fff}
+.ncCard .result{color:#0e5a2f}.ncCard .btn.ghost{color:#14181d;border-color:#b9b19c;background:#fff}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.thumb{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;text-decoration:none;color:var(--text)}
+.thumb:hover{border-color:var(--amber)}.thumb img{width:100%;height:170px;object-fit:cover;object-position:top;background:#fff}
+.thumb span{padding:7px 9px;font-size:12px;line-height:1.35}.thumb b{color:var(--amber);font-family:ui-monospace,Menlo,monospace}
+.imgWrap{overflow:auto;background:#fff;border-radius:10px;max-height:calc(100vh - 170px);-webkit-overflow-scrolling:touch}
+.imgWrap img{display:block;width:100%;max-width:none}
+.pageBar .pgInfo{flex:1;min-width:0}.pageBar .pgInfo b,.pageBar .pgInfo small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pageBar .btn.sm{padding:6px 10px;flex:none}
+#main{min-width:0;max-width:100%}.imgWrap{max-width:100%}
+.qa.qrhq{border-color:rgba(255,95,86,.55)!important;background:linear-gradient(180deg,#2a1716,#171214)!important}
+@media(max-width:820px){.bottom a{font-size:10.5px}}
 </style>
 </head>
 <body>
@@ -196,7 +259,7 @@ pre.page{background:#0a0e13;border:1px solid var(--line);border-radius:10px;padd
   <button class="menuBtn" id="menuBtn" aria-label="Open chapters">☰</button>
   <h1><span>Q400</span> STATION <small>Domestic Airlines · Type Rating Ground Course</small></h1>
   <div class="prog" title="Chapters completed"><div class="bar"><i id="progBar"></i></div><span id="progTxt">0/24</span></div>
-  <nav class="tabs" aria-label="Sections"><a data-tab="course" href="#home">📖 Course</a><a data-tab="mel" href="#mel">🛠 MEL</a><a data-tab="afm" href="#lib-afm">📘 AFM</a><a data-tab="aom" href="#lib-aom">📗 AOM</a><a data-tab="exam" href="#exam">✎ Exam</a></nav>
+  <nav class="tabs" aria-label="Sections"><a data-tab="course" href="#home">📖 Course</a><a data-tab="qrh" href="#qrh">⚡ QRH</a><a data-tab="mel" href="#mel">🛠 MEL</a><a data-tab="afm" href="#lib-afm">📘 AFM</a><a data-tab="aom" href="#lib-aom">📗 AOM</a><a data-tab="exam" href="#exam">✎ Exam</a></nav>
   <a class="badge" id="offBadge" href="#offline" title="Offline status">Online</a>
 </header>
 <div class="scrim" id="scrim"></div>
@@ -204,7 +267,7 @@ pre.page{background:#0a0e13;border:1px solid var(--line);border-radius:10px;padd
   <nav id="nav" aria-label="Chapters"></nav>
   <main id="main"></main>
 </div>
-<nav class="bottom" aria-label="Sections"><a data-tab="course" href="#home"><span>📖</span>Course</a><a data-tab="mel" href="#mel"><span>🛠</span>MEL</a><a data-tab="afm" href="#lib-afm"><span>📘</span>AFM</a><a data-tab="aom" href="#lib-aom"><span>📗</span>AOM</a><a data-tab="exam" href="#exam"><span>✎</span>Exam</a></nav>
+<nav class="bottom" aria-label="Sections"><a data-tab="course" href="#home"><span>📖</span>Course</a><a data-tab="qrh" href="#qrh"><span>⚡</span>QRH</a><a data-tab="mel" href="#mel"><span>🛠</span>MEL</a><a data-tab="afm" href="#lib-afm"><span>📘</span>AFM</a><a data-tab="aom" href="#lib-aom"><span>📗</span>AOM</a><a data-tab="exam" href="#exam"><span>✎</span>Exam</a></nav>
 <script src="files.js"></script>
 <script src="station.js"></script>
 <script src="app.js"></script>

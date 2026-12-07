@@ -23,9 +23,11 @@ window.Q4={
   CH.sort((a,b)=>a.n-b.n);
   const LINK={1:["wing span"],2:["pack","21"],3:["cabin altitude","21"],4:["hydraulic","29"],5:["APU","49"],6:["ESID","31"],7:["AHRS","34"],8:["ARCDU","23"],9:["MASTER WARNING","31"],10:["TRU","24"],11:["fire bottle","26"],12:["spoiler","27"],13:["fuel imbalance","28"],14:["autopilot","22"],15:["de-ice","30"],16:["landing gear","32"],17:["emergency light","33"],18:["oxygen","35"],19:["bleed","36"],20:["NTOP","73"],21:["autofeather","61"],22:["center of gravity"],23:["WAT"],24:["VMO"]};
   CH.forEach(c=>{const l=LINK[c.n];if(l){c.find=c.find||l[0];if(l[1])c.mel=c.mel||l[1]}});
+  const QS={2:[4],3:[4],4:[12],5:[5],6:[6],7:[6],8:[6],9:[6],10:[9],11:[7,5],12:[10],13:[11],14:[6],15:[13],16:[14],18:[4],19:[4],20:[5],21:[5],23:[8]};
+  CH.forEach(c=>{c.qrh=c.qrh||QS[c.n]||[]});
   buildNav();progress();
   window.addEventListener("hashchange",route);
-  window.addEventListener("packchange",()=>{buildNav();const h=location.hash.slice(1);if(/^(mel|lib|unlock|home|search-)/.test(h)||!h)route()});
+  window.addEventListener("packchange",()=>{buildNav();const h=location.hash.slice(1);if(/^(qrh|mel|lib|unlock|home|search-)/.test(h)||!h)route()});
   (window.Q4S?Q4S.ready():Promise.resolve()).finally(route);
   $("#menuBtn").onclick=()=>toggleNav(true);$("#scrim").onclick=()=>toggleNav(false);
   offline();
@@ -38,7 +40,11 @@ function buildNav(){
  let h=`<input class="search" id="q" type="search" placeholder="Search all chapters…" aria-label="Search">`;
  h+=`<a class="navItem" href="#home" data-r="home"><span class="navNum">⌂</span><span>Home</span></a>`;
  const un=window.Q4S&&Q4S.has();
- h+=`<div class="navSec">Manuals ${un?"":"🔒"}</div>
+ h+=`<div class="navSec">QRH ${un?"":"🔒"}</div>
+ <a class="navItem" href="#qrh" data-r="qrh"><span class="navNum">⚡</span><span>Non-normal checklists<small>Quick action, all QRH sections</small></span></a>
+ <a class="navItem" href="#qrh-normal" data-r="qrh-normal"><span class="navNum">✅</span><span>Normal checklists<small>Cockpit preparation to shutdown</small></span></a>
+ <a class="navItem" href="#qrh-ref" data-r="qrh-ref"><span class="navNum">📈</span><span>Performance · Diagrams<small>QRH charts, schematics, annunciators</small></span></a>
+ <div class="navSec">Manuals ${un?"":"🔒"}</div>
  <a class="navItem" href="#mel" data-r="mel"><span class="navNum">🛠</span><span>MEL<small>Find an item, check dispatch</small></span></a>
  <a class="navItem" href="#lib-afm" data-r="lib-afm"><span class="navNum">📘</span><span>AFM<small>Airplane Flight Manual</small></span></a>
  <a class="navItem" href="#lib-aom" data-r="lib-aom"><span class="navNum">📗</span><span>AOM<small>Aeroplane Operating Manual</small></span></a>
@@ -59,9 +65,9 @@ function progress(){const d=CH.filter(c=>done(c.n)).length;$("#progBar").style.w
 function route(){
  const h=decodeURIComponent(location.hash.slice(1)||"home");toggleNav(false);
  let m;document.onkeydown=null;
- const sec=/^lib-afm/.test(h)?"afm":/^lib-aom/.test(h)?"aom":/^(mel|lib-melp)/.test(h)?"mel":/^(lib|unlock)/.test(h)?"lib":h==="exam"?"exam":h==="offline"?"offline":"course";
+ const sec=/^qrh/.test(h)?"qrh":/^lib-afm/.test(h)?"afm":/^lib-aom/.test(h)?"aom":/^(mel|lib-melp)/.test(h)?"mel":/^(lib|unlock)/.test(h)?"lib":h==="exam"?"exam":h==="offline"?"offline":"course";
  document.querySelectorAll("[data-tab]").forEach(t=>t.classList.toggle("on",t.dataset.tab===sec));
- if(window.Q4S&&Q4S.route(h)){const mm=/^lib-(afm|aom|melp)/.exec(h);markNav(mm?"lib-"+mm[1]:h.replace(/^mel-.*/,"mel"));return}
+ if(window.Q4S&&Q4S.route(h)){const mm=/^lib-(afm|aom|melp)/.exec(h);markNav(mm?"lib-"+mm[1]:/^qrh-(normal|nc-)/.test(h)?"qrh-normal":/^qrh-(ref|img)/.test(h)?"qrh-ref":/^qrh/.test(h)?"qrh":h.replace(/^mel-.*/,"mel"));return}
  if((m=/^ch-(\d+)$/.exec(h)))chapter(+m[1]);
  else if((m=/^quiz-(\d+)$/.exec(h)))quiz(+m[1]);
  else if(h==="exam")exam();
@@ -76,8 +82,8 @@ const NOTICE=`<div class="notice">Training material only — not for operational
 
 function home(){
  const d=CH.filter(c=>done(c.n)).length;
- let h=`<div class="quick top4"><a href="#mel" class="qa"><span>🛠</span><b>MEL</b><small>Find an item, check dispatch</small></a><a href="#lib-afm" class="qa"><span>📘</span><b>AFM</b><small>Airplane Flight Manual</small></a><a href="#lib-aom" class="qa"><span>📗</span><b>AOM</b><small>Operating Manual</small></a><a href="#lib" class="qa"><span>📚</span><b>Library</b><small>Search all manuals</small></a></div>
- ${window.Q4S&&!Q4S.has()?`<div class="notice" style="color:var(--text)">🔒 MEL, AFM and AOM open with the crew password (once per device). <a href="#unlock">Unlock now →</a></div>`:""}
+ let h=`<div class="quick top4"><a href="#qrh" class="qa qrhq"><span>⚡</span><b>QRH</b><small>Non-normal checklists</small></a><a href="#qrh-normal" class="qa"><span>✅</span><b>Normal checklists</b><small>Tick as you go</small></a><a href="#mel" class="qa"><span>🛠</span><b>MEL</b><small>Find an item, check dispatch</small></a><a href="#lib-afm" class="qa"><span>📘</span><b>AFM</b><small>Airplane Flight Manual</small></a><a href="#lib-aom" class="qa"><span>📗</span><b>AOM</b><small>Operating Manual</small></a><a href="#lib" class="qa"><span>📚</span><b>Library</b><small>Search all manuals</small></a></div>
+ ${window.Q4S&&!Q4S.has()?`<div class="notice" style="color:var(--text)">🔒 QRH, MEL, AFM and AOM open with the crew password (once per device). <a href="#unlock">Unlock now →</a></div>`:""}
  <div class="hero"><div class="ata">DASH 8-Q400 · TYPE RATING GROUND COURSE</div><h2>Q400 STATION</h2>
  <p style="margin:6px 0 0;color:#c9d4df">${CH.length} chapters covering the aircraft, every system, performance and limitations. Read the notes, learn the <b>key to keep</b> points, then pass each chapter check (${PASS*100}%). Progress is saved on this device and everything works offline once loaded.</p>
  <div class="stats"><div><b>${CH.length}</b>chapters</div><div><b>${CH.reduce((a,c)=>a+c.quiz.length,0)}</b>check questions</div><div><b>${d}</b>passed</div></div>
@@ -93,7 +99,7 @@ function chapter(n){
  c.sections.forEach(s=>{h+=`<div class="card"><h3>${esc(s.h)}</h3>${(s.p||[]).map(p=>`<p>${p}</p>`).join("")}${s.b?`<ul>${s.b.map(b=>`<li>${b}</li>`).join("")}</ul>`:""}</div>`});
  h+=`<div class="keybox"><div class="kbh">🔑 Key to keep</div><ul>${c.keys.map(k=>`<li>${k}</li>`).join("")}</ul></div>`;
  h+=`<div class="ref">Reference: ${esc(c.ref)}</div>`;
- h+=`<div class="btnRow"><a class="btn ghost" href="#search-${encodeURIComponent(c.find||c.t.split(/[ (]/)[0])}">🔎 Find “${esc(c.find||c.t.split(/[ (]/)[0])}” in AFM / AOM / MEL</a>${c.mel?`<a class="btn ghost" href="#mel-${c.mel}">🛠 MEL ATA ${c.mel}</a>`:""}</div>`;
+ h+=`<div class="btnRow"><a class="btn ghost" href="#search-${encodeURIComponent(c.find||c.t.split(/[ (]/)[0])}">🔎 Find “${esc(c.find||c.t.split(/[ (]/)[0])}” in AFM / AOM / MEL</a>${c.mel?`<a class="btn ghost" href="#mel-${c.mel}">🛠 MEL ATA ${c.mel}</a>`:""}${(c.qrh||[]).map(q=>`<a class="btn ghost" href="#qrh-sec-${q}">⚡ QRH section ${q}</a>`).join("")}</div>`;
  const prev=CH[CH.indexOf(c)-1],next=CH[CH.indexOf(c)+1];
  h+=`<div class="btnRow"><a class="btn" href="#quiz-${n}">Chapter check (${c.quiz.length} questions) →</a>${prev?`<a class="btn ghost" href="#ch-${prev.n}">‹ ${esc(prev.t)}</a>`:""}${next?`<a class="btn ghost" href="#ch-${next.n}">${esc(next.t)} ›</a>`:""}</div>`;
  h+=NOTICE+foot();$("#main").innerHTML=h;
@@ -134,9 +140,10 @@ function search(term){
  CH.forEach(c=>{const items=[c.lead,...c.keys,...c.sections.flatMap(s=>[s.h,...(s.p||[]),...(s.b||[])])];
   items.forEach(t=>{const s=strip(t);if(re.test(s))hits.push([c,s])})});
  const mk=s=>esc(s).replace(new RegExp("("+term.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","ig"),"<mark>$1</mark>");
- const mh=window.Q4S?Q4S.find(term):[];
+ const mh=window.Q4S?Q4S.find(term):[];const qh=window.Q4S&&Q4S.qrhFind?Q4S.qrhFind(term):[];
  $("#main").innerHTML=crumbs([["Home","home"],["Search"]])+`<h2>“${esc(term)}”</h2>
  <h3 class="qh">Course notes · ${hits.length}</h3><div class="card results">${hits.slice(0,60).map(([c,s])=>`<a href="#ch-${c.n}"><span class="ata">Ch ${c.n} · ${esc(c.t)}</span><br>${mk(s)}</a>`).join("")||"No match."}</div>
+ ${qh.length?`<h3 class="qh">QRH checklists · ${qh.length}</h3><div class="card results">${qh.map(c=>`<a href="#qrh-nnc-${c.id.slice(4)}"><span class="ata">QRH ${esc(c.page)}</span><br>${mk(c.title)}</a>`).join("")}</div>`:""}
  <h3 class="qh">Manuals (AFM · AOM · MEL Procedures) · ${mh.length}${mh.length>=30?"+":""}</h3>${window.Q4S&&Q4S.has()?`<div class="card results">${mh.map(x=>`<a href="#lib-${x.m.id}-${x.ci}-${x.pi}" data-hl="${esc(term)}"><span class="ata">${esc(x.m.name)} ${esc(x.p.l)} · ${esc(x.p.t)}</span>${x.line?`<br>${mk(x.line.slice(0,160))}`:""}</a>`).join("")||"No match."}</div>`:`<div class="notice" style="color:var(--text)">🔒 <a href="#unlock">Unlock the manuals</a> to search the AFM, AOM and MEL too.</div>`}`;
  document.querySelectorAll("a[data-hl]").forEach(x=>x.onclick=()=>Q4S.setHL(x.dataset.hl));
 }

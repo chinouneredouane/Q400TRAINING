@@ -1,4 +1,4 @@
-/* Q400 STATION — MEL guide and manual library (AFM, AOM, MEL Procedures).
+/* Q400 STATION — QRH, MEL guide and manual library (AFM, AOM, MEL Procedures, QRH).
    The manuals are proprietary: they are stored only encrypted in pack.enc (AES-256-GCM)
    and open on the device with the crew password. */
 (function(){
@@ -35,7 +35,7 @@ const crumbs=parts=>`<div class="crumbs">${parts.map(p=>p[1]?`<a href="#${p[1]}"
 const lib=()=>PACK.data?PACK.data.lib:[];
 const manual=id=>lib().find(m=>m.id===id);
 const mel=()=>PACK.data?PACK.data.mel:[];
-function locked(what){return `<div class="lockBox"><div class="bigIcon">🔒</div><h3>${esc(what)} is locked</h3><p>The AFM, AOM and MEL are proprietary manuals, stored encrypted. Enter the crew password once: they are saved on this device and work offline.</p>${unlockForm()}</div>`}
+function locked(what){return `<div class="lockBox"><div class="bigIcon">🔒</div><h3>${esc(what)} is locked</h3><p>The QRH, AFM, AOM and MEL are proprietary manuals, stored encrypted. Enter the crew password once: they are saved on this device and work offline.</p>${unlockForm()}</div>`}
 function unlockForm(){return `<form class="unlock" id="ulF"><input id="ulPw" type="password" class="search" placeholder="Crew password" autocomplete="current-password" autocapitalize="characters"><button class="btn" type="submit">Unlock</button></form><div id="ulMsg" class="msg"></div>`}
 function wireUnlock(again){const f=$("#ulF");if(!f)return;const say=h=>{const m=$("#ulMsg");if(m)m.innerHTML=h};
  f.onsubmit=async e=>{e.preventDefault();const btn=f.querySelector("button");btn.disabled=true;say("Unlocking… (a few seconds)");try{await unlock($("#ulPw").value);say('<span style="color:var(--green)">Unlocked ✓</span>')}catch(err){say(`<span style="color:var(--red)">${esc(err.message)}</span>`);btn.disabled=false}}}
@@ -184,6 +184,101 @@ function wireSearch(inp,out,only){
 function unlockPage(){
  render(crumbs([["Unlock manuals"]])+`<h2>Unlock the manuals</h2>${PACK.data?`<div class="card"><h3>✓ Manuals unlocked on this device</h3><p>AFM, AOM, MEL Procedures and the MEL guide work offline.</p><div class="btnRow"><a class="btn" href="#mel">MEL guide</a><a class="btn ghost" href="#lib">Library</a></div></div>`:locked("The AFM, AOM and MEL")}`,unlockPage);
 }
+/* ---------- QRH ---------- */
+const QUICK=["ENGINE FAILURE/FIRE/SHUTDOWN","ENGINE FIRE (On Ground)","EVACUATION","RAPID DEPRESSURIZATION","\"SMOKE\"","SMOKE or FUMES REMOVAL","PROPELLER OVERSPEED","ROLL CONTROL JAM","PITCH CONTROL JAM","ENGINE AIRSTART","LOSS OF GENERATED POWER","EMERGENCY LANDING","FORCED LANDING","ALTERNATE LANDING GEAR EXTENSION"];
+const qrh=()=>PACK.data&&PACK.data.qrh;
+const QIMG=()=>qrh().img||{};
+const shortT=t=>t.length>90?t.slice(0,88)+"…":t;
+function qrhGate(title){
+ if(!PACK.data){render(crumbs([["QRH"]])+`<h2>Quick Reference Handbook</h2>`+locked("The QRH"));return false}
+ if(!qrh()){render(crumbs([["QRH"]])+`<h2>Quick Reference Handbook</h2><div class="lockBox"><div class="bigIcon">⬆️</div><h3>New: the QRH</h3><p>The manuals on this device are from an older pack without the QRH. Enter the crew password once more to update them.</p>${unlockForm()}</div>`);return false}
+ return true}
+function qrhTabs(a){return `<div class="qtabs"><a href="#qrh" class="${a==="nnc"?"on":""}">Non-Normal</a><a href="#qrh-normal" class="${a==="nc"?"on":""}">Normal</a><a href="#qrh-ref" class="${a==="ref"?"on":""}">Perf · Diagrams</a></div>`}
+const ticks=c=>c.items.map((x,k)=>x.t==="step"?k:-1).filter(k=>k>=0);
+function ckCard(c,quick){const t=ticks(c),s=CK["q-"+c.id]||{},d=t.filter(k=>s[k]).length;
+ const st=!t.length?'<span class="ckpart">info</span>':d===0?"":d>=t.length?'<span class="ckdone">✓ done</span>':`<span class="ckpart">${d}/${t.length}</span>`;
+ return `<a class="ck ${quick?"quick":""}" href="#qrh-nnc-${c.id.slice(4)}"><span class="pg">${esc(c.page)}</span><span class="tt">${esc(shortT(c.title))}${c.variant?' <i class="alt">alt.</i>':""}${c.ocr?' <i class="scan" title="Read from a scanned page">scan</i>':""}</span>${st}</a>`}
+function qrhHome(){
+ if(!qrhGate())return;const q=qrh();const secs=[];
+ q.nnc.forEach(c=>{let s=secs.find(x=>x.sec===c.sec);if(!s){s={sec:c.sec,name:c.secName,items:[]};secs.push(s)}s.items.push(c)});
+ const quick=QUICK.map(t=>q.nnc.find(c=>!c.variant&&c.title.toUpperCase().startsWith(t.toUpperCase()))).filter(Boolean);
+ render(crumbs([["QRH"]])+`<div class="ata">QRH · ${esc(q.src)} · OFFLINE</div><h2>Quick Reference Handbook</h2>`+qrhTabs("nnc")+`
+ <input class="search big" id="qrhQ" placeholder="Find a checklist (e.g. DC BUS, smoke, hyd, PEC)…" style="margin-top:12px"><div id="qrhRes"></div>
+ <h3 class="qh">⚡ Quick action</h3><div class="qgrid">${quick.map(c=>ckCard(c,true)).join("")}</div>
+ <h3 class="qh">All non-normal checklists <small>${q.nnc.length}</small></h3>
+ ${secs.map(s=>`<details class="sec"><summary><b>${s.sec}</b> ${esc(s.name)} <small class="cnt">${s.items.length}</small></summary><div class="secBody">${s.items.map(c=>ckCard(c)).join("")}</div></details>`).join("")}
+ <button class="btn ghost" id="resetAll" style="margin-top:16px">Reset all ticked checklists</button>
+ <p class="src">“scan” = text read from a scanned page of the QRH: each of these checklists links to the original page image. “alt.” = alternate version of the same page (different modification status). Training aid only — the QRH on board is the reference.</p>`);
+ const inp=$("#qrhQ");inp.oninput=()=>{const v=inp.value.trim().toLowerCase();$("#qrhRes").innerHTML=v.length<2?"":`<div>${q.nnc.filter(c=>(c.title+" "+c.items.map(x=>x.k||"").join(" ")).toLowerCase().includes(v)).slice(0,40).map(c=>ckCard(c)).join("")||'<div class="more">No checklist found.</div>'}</div>`};
+ $("#resetAll").onclick=()=>{Object.keys(CK).filter(k=>k.startsWith("q-")).forEach(k=>delete CK[k]);saveCK();qrhHome()};
+}
+function findRef(k){const m=/\(Page (\d+\.\d+)\)/.exec(k||"");if(!m)return null;const name=k.replace(/\(Page.*$/,"").trim().toUpperCase();const cs=qrh().nnc.filter(c=>!c.variant&&(c.page===m[1]||(c.pages||[]).includes(m[1])));return cs.find(c=>c.title.toUpperCase().startsWith(name.slice(0,12)))||cs[0]||null}
+function itemHTML(x){
+ if(x.t==="cond")return `<div class="qcond">${esc(x.x)}</div>`;
+ if(x.t==="branch")return `<div class="qbr ${x.x==="Yes"?"y":"n"}">${esc(x.x)}</div>`;
+ if(x.t==="note")return `<div class="qnote ${esc(x.kind)}"><b>${x.kind==="warning"?"⚠ WARNING":x.kind==="caution"?"CAUTION":"Note"}</b> ${esc(x.x)}</div>`;
+ if(x.t==="tbl")return `<div class="ln tbl"><span class="lk">${esc(x.k)}</span><span class="dots"></span><span class="lv">${esc(x.v)}</span></div>`;
+ return `<div class="qtext">– ${esc(x.x)}</div>`}
+function qrhCk(i){
+ if(!qrhGate())return;const q=qrh();const c=q.nnc[i];if(!c)return qrhHome();
+ const key="q-"+c.id,s=CK[key]||{},t=ticks(c);let n=0;
+ const im=QIMG();const pgs=(c.pn||[]).filter(p=>im[p]);
+ const sib=q.nnc.filter(x=>x.sec===c.sec),si=sib.indexOf(c);
+ render(crumbs([["QRH","qrh"],["Section "+c.sec,"qrh-sec-"+c.sec],[c.page]])+`
+ <div class="eyebrow">NNC ${esc(c.page)} · ${esc(c.secName)}</div><h2 class="ckT">${esc(c.title)}</h2>
+ ${c.variant?'<div class="tip">Alternate version of this page in the QRH (different aircraft modification status). Check which one applies to your aircraft.</div>':""}
+ ${c.ocr?`<div class="tip warnTip"><b>Scanned page.</b> This checklist was read from a scanned QRH page by text recognition. Check every line against the original page.</div>`:""}
+ ${pgs.length?`<div class="btnRow">${pgs.map(p=>`<a class="btn ghost sm" href="#qrh-img-${p}">📄 Original page ${esc(im[p].lab)}</a>`).join("")}</div>`:""}
+ ${t.length?`<div class="ckbar"><div class="bar wide"><i id="ckBar"></i></div><span id="ckTxt"></span><button class="btn ghost sm" id="ckReset">Reset</button></div>`:""}
+ <div class="qsteps">${c.items.map((x,k)=>{if(x.t!=="step")return itemHTML(x);n++;const r=findRef(x.k);
+  return `<button class="qstep ${s[k]?"done":""}" data-k="${k}" data-n="${n}"><span class="num">${s[k]?"✓":n}</span><span class="ln"><span class="lk">${esc(x.k)}</span>${x.v?`<span class="dots"></span><span class="lv">${esc(x.v)}</span>`:""}</span></button>${r&&r!==c?`<a class="xref" href="#qrh-nnc-${r.id.slice(4)}">↪ open ${esc(shortT(r.title))} (${esc(r.page)})</a>`:""}`}).join("")}</div>
+ ${t.length?"":'<div class="tip"><b>No action items.</b> Read the conditions and notes above.</div>'}
+ <div class="result" id="ckDone">✓ Checklist complete</div>
+ <div class="pager">${si>0?`<a class="btn ghost" href="#qrh-nnc-${sib[si-1].id.slice(4)}">← ${esc(sib[si-1].page)}</a>`:'<a class="btn ghost" href="#qrh">← QRH</a>'}${t.length?'<button class="btn" id="ckAll">Mark all done</button>':""}${si<sib.length-1?`<a class="btn ghost" href="#qrh-nnc-${sib[si+1].id.slice(4)}">${esc(sib[si+1].page)} →</a>`:""}</div>
+ <p class="src">Source: QRH ${esc(c.pages?c.pages.join(", "):c.page)}. Training aid — always use the current approved QRH on board.</p>`);
+ if(!t.length)return;
+ const upd=()=>{const st=CK[key]||{};const d=t.filter(k=>st[k]).length;$("#ckBar").style.width=(d/t.length*100)+"%";$("#ckTxt").textContent=`${d} / ${t.length}`;$("#ckDone").className="result"+(d===t.length?" show":"")};
+ document.querySelectorAll(".qstep").forEach(b=>b.onclick=()=>{const k=b.dataset.k;CK[key]=CK[key]||{};CK[key][k]=!CK[key][k];saveCK();b.classList.toggle("done",CK[key][k]);b.querySelector(".num").textContent=CK[key][k]?"✓":b.dataset.n;if(navigator.vibrate)navigator.vibrate(15);upd()});
+ $("#ckReset").onclick=()=>{delete CK[key];saveCK();qrhCk(i)};
+ $("#ckAll").onclick=()=>{CK[key]={};t.forEach(k=>CK[key][k]=true);saveCK();qrhCk(i)};
+ upd();
+}
+function qrhSec(sec){if(!qrhGate())return;const q=qrh();const cs=q.nnc.filter(c=>String(c.sec)===String(sec));if(!cs.length)return qrhHome();
+ render(crumbs([["QRH","qrh"],["Section "+sec]])+`<div class="ata">QRH SECTION ${esc(sec)}</div><h2>${esc(cs[0].secName)}</h2>${cs.map(c=>ckCard(c)).join("")}${(QIMGS(sec)).length?`<h3 class="qh">Schematics</h3><div class="thumbs">${QIMGS(sec).map(thumb).join("")}</div>`:""}`)}
+const QIMGS=sec=>Object.values(QIMG()).filter(v=>v.g==="Diagrams"&&v.lab.split(".")[0]===String(sec));
+function thumb(v){return `<a class="thumb" href="#qrh-img-${v.n}"><img loading="lazy" alt="" src="data:image/webp;base64,${v.d}"><span><b>${esc(v.lab)}</b> ${esc(v.t||"")}</span></a>`}
+function qrhNormal(open){
+ if(!qrhGate())return;const nc=qrh().normal;const grps=[...new Set(nc.map(c=>c.grp))];
+ const items=c=>c.items.map((x,k)=>x.k!==undefined?k:-1).filter(k=>k>=0);
+ render(crumbs([["QRH","qrh"],["Normal checklists"]])+qrhTabs("nc")+grps.map(g=>`<div class="ata" style="margin-top:14px">${esc(g.toUpperCase())}</div><div class="nchips">${nc.map((c,i)=>{if(c.grp!==g)return"";const s=CK["qnc-"+i]||{},t=items(c);return `<a href="#qrh-nc-${i}" class="chip ${open===i?"on":""} ${t.length&&t.every(k=>s[k])?"okc":""}">${esc(c.title)}</a>`}).join("")}</div>`).join("")+
+ (open==null?`<p class="lead" style="margin-top:14px">Choose a checklist. Tap each line when done — it turns green.</p><button class="btn ghost" id="ncReset">Reset all normal checklists</button>`:(()=>{const c=nc[open],s=CK["qnc-"+open]||{};
+  return `<div class="ncCard"><div class="ncPg">QRH ${esc(c.page)}</div><h2 class="ncTitle">${esc(c.title.toUpperCase())}</h2>${c.items.map((x,k)=>x.h?`<div class="ncH">${esc(x.h)}</div>`:x.n?`<div class="ncN">${esc(x.n)}</div>`:`<button class="ncItem ${s[k]?"done":""}" data-k="${k}"><span class="box">${s[k]?"✓":""}</span><span class="lk">${esc(x.k)}${x.s?" *":""}</span><span class="dots"></span><span class="lv">${esc(x.v)}</span></button>`).join("")}
+  <div class="result" id="ncDone">✓ ${esc(c.title)} complete</div><div class="pager"><button class="btn ghost" id="ncR">Reset</button>${open<nc.length-1?`<a class="btn" href="#qrh-nc-${open+1}">${esc(nc[open+1].title)} →</a>`:""}</div></div>`})()));
+ const r=$("#ncReset");if(r)r.onclick=()=>{nc.forEach((c,i)=>delete CK["qnc-"+i]);saveCK();qrhNormal(null)};
+ if(open==null)return;const key="qnc-"+open,c=nc[open],t=items(c);
+ const upd=()=>{const s=CK[key]||{};$("#ncDone").className="result"+(t.every(k=>s[k])?" show":"")};
+ document.querySelectorAll(".ncItem").forEach(b=>b.onclick=()=>{const k=b.dataset.k;CK[key]=CK[key]||{};CK[key][k]=!CK[key][k];saveCK();b.classList.toggle("done",CK[key][k]);b.querySelector(".box").textContent=CK[key][k]?"✓":"";if(navigator.vibrate)navigator.vibrate(15);upd()});
+ $("#ncR").onclick=()=>{delete CK[key];saveCK();qrhNormal(open)};upd();
+}
+function qrhRef(){
+ if(!qrhGate())return;const all=Object.values(QIMG()).filter(v=>v.g!=="Checklist page").sort((a,b)=>a.n-b.n);
+ const G=[["Performance","Take-off and landing charts, speeds and power tables"],["Icing","Flight in icing conditions"],["Diagrams","System schematics"],["Annunciators","PFD, ED and caution/warning messages"]];
+ render(crumbs([["QRH","qrh"],["Performance · Diagrams"]])+qrhTabs("ref")+G.map(([g,d])=>`<h3 class="qh">${esc(g)} <small>${esc(d)}</small></h3><div class="thumbs">${all.filter(v=>v.g===g).map(thumb).join("")}</div>`).join("")+`<p class="src">Images of the QRH pages. Tap a page to open it full size, zoom and rotate.</p>`)}
+let imgZoom=1,imgRot=0;
+function qrhImg(n){
+ if(!qrhGate())return;const im=QIMG();const v=im[n];if(!v)return qrhRef();
+ const list=Object.values(im).filter(x=>x.g===v.g).sort((a,b)=>a.n-b.n),k=list.indexOf(v);
+ render(crumbs([["QRH","qrh"],[v.g==="Checklist page"?"Original page":v.g,v.g==="Checklist page"?null:"qrh-ref"],["Page "+v.lab]])+`
+ <div class="pageBar">${k>0?`<a class="btn ghost sm" href="#qrh-img-${list[k-1].n}">←</a>`:'<span></span>'}<div class="pgInfo"><b>QRH ${esc(v.lab)}</b><small>${esc(v.t||v.g)}</small></div><button class="btn ghost sm" id="zIn">＋</button><button class="btn ghost sm" id="zOut">－</button><button class="btn ghost sm" id="rot">⟳</button>${k<list.length-1?`<a class="btn ghost sm" href="#qrh-img-${list[k+1].n}">→</a>`:""}</div>
+ <div class="imgWrap" id="iw"><img id="qi" data-rot="0" alt="QRH page ${esc(v.lab)}" src="data:image/webp;base64,${v.d}"></div>
+ <div class="pager"><a class="btn ghost" href="javascript:history.back()">← Back</a></div>
+ <p class="src">Image of QRH page ${esc(v.lab)} (training copy). Check the revision against the QRH on board.</p>`);
+ const src0=`data:image/webp;base64,${v.d}`;
+ const rotData=(deg)=>new Promise(r=>{if(!deg)return r(src0);const i=new Image();i.onload=()=>{const c=document.createElement("canvas"),sw=deg%180!==0;c.width=sw?i.height:i.width;c.height=sw?i.width:i.height;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.translate(c.width/2,c.height/2);x.rotate(deg*Math.PI/180);x.drawImage(i,-i.width/2,-i.height/2);r(c.toDataURL("image/png"))};i.src=src0});
+ const ap=async()=>{const i=$("#qi");if(!i)return;i.style.width=(imgZoom*100)+"%";if(i.dataset.rot!==String(imgRot)){i.src=await rotData(imgRot);i.dataset.rot=imgRot}};
+ $("#zIn").onclick=()=>{imgZoom=Math.min(4,imgZoom+.5);ap()};$("#zOut").onclick=()=>{imgZoom=Math.max(1,imgZoom-.5);ap()};$("#rot").onclick=()=>{imgRot=(imgRot+90)%360;ap()};imgZoom=1;imgRot=0;ap();
+}
+function qrhFind(term){if(!qrh())return[];const v=term.toLowerCase();return qrh().nnc.filter(c=>c.title.toLowerCase().includes(v)).slice(0,12)}
 /* ---------- public API used by app.js ---------- */
 window.Q4S={
  ready:loadPack,
@@ -194,6 +289,13 @@ window.Q4S={
   if((m=/^mel-(\d{2})-(\d+)$/.exec(h))){melItem(m[1],+m[2]);return true}
   if(h==="lib"){libHome();return true}
   if(h==="unlock"){unlockPage();return true}
+  if(h==="qrh"){qrhHome();return true}
+  if(h==="qrh-normal"){qrhNormal(null);return true}
+  if(h==="qrh-ref"){qrhRef();return true}
+  if((m=/^qrh-nc-(\d+)$/.exec(h))){qrhNormal(+m[1]);return true}
+  if((m=/^qrh-nnc-(\d+)$/.exec(h))){qrhCk(+m[1]);return true}
+  if((m=/^qrh-sec-(\d+)$/.exec(h))){qrhSec(m[1]);return true}
+  if((m=/^qrh-img-(\d+)$/.exec(h))){qrhImg(m[1]);return true}
   const NM={afm:"The AFM",aom:"The AOM",melp:"The MEL Procedures"};
   if(!PACK.data&&(m=/^lib-(afm|aom|melp)/.exec(h))){render(crumbs([["Library","lib"],[m[1].toUpperCase()]])+`<h2>${ICON[m[1]]} ${m[1]==="melp"?"MEL Procedures":m[1].toUpperCase()}</h2>`+locked(NM[m[1]]));return true}
   if((m=/^lib-(\w+)-(\d+)-(\d+)$/.exec(h))){if(!PACK.data){libHome();return true}libPage(m[1],+m[2],+m[3]);return true}
@@ -201,6 +303,8 @@ window.Q4S={
   if((m=/^lib-(\w+)$/.exec(h))){if(!PACK.data){libHome();return true}libManual(m[1]);return true}
   return false},
  find(term){return PACK.data?searchManuals(term,null).slice(0,30):[]},
+ qrhFind,
+ hasQRH:()=>!!qrh(),
  setHL(t){pendingHL=t}
 };
 })();
