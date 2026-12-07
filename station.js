@@ -395,6 +395,7 @@ function lsOut(){
  const R=lsCalc(),hide=LS.check&&!lsShown,M=LS.mine||(LS.mine={});
  const rows=[["BASIC WEIGHT (DOW)","dow",R.dow,R.doi,macOf(R.dow,R.doi),null],["EPLD","epld",R.epld,R.loadI,null,null],["EZFW","ezfw",R.ezfw,R.zfi,R.zmac,R.mzfw],["TOF","tof",R.tof,0,null,null],["ETOW","etow",R.etow,R.toi,R.tmac,R.mtow],["TRIP FUEL","trip",R.trip,null,null,null],["ELAW","elaw",R.elaw,R.lai,R.lmac,R.mlw]];
  const ask=new Set(["epld","ezfw","etow","elaw"]);
+ const ok2=(k,v)=>{if(!LS.check||!lsShown||M[k]===undefined||M[k]==="")return"";return Math.abs(num(M[k])-v)<=0.3?' <span class="okm">✓</span>':` <span class="bad">✗ ${esc(M[k])}</span>`};
  const cell=(k,v,fmt,tol)=>{if(!hide||!ask.has(k))return fmt(v);return `<input class="mine" data-m="${k}" value="${esc(M[k]||"")}" placeholder="?" inputmode="decimal">`};
  const ok=(k,v,tol)=>{if(!LS.check||!lsShown||!ask.has(k)||M[k]===undefined||M[k]==="")return"";return Math.abs(num(M[k])-v)<=tol?'<span class="okm">✓</span>':`<span class="bad">✗ ${esc(M[k])}</span>`};
  $("#lsOut").innerHTML=`<div class="ofp sheet">
@@ -402,11 +403,12 @@ function lsOut(){
  <div class="ofpTW"><table class="ofpT"><tr><th></th><th>WEIGHT kg</th><th>INDEX</th><th>% MAC</th><th class="mx">MAX</th><th>MARGIN</th></tr>
  ${rows.map(([n,k,w,i,m,mx])=>`<tr class="${["ezfw","etow","elaw"].includes(k)?"tot":""}"><td>${n}</td><td>${cell(k,w,f0)}${ok(k,w,1)}</td><td>${hide&&ask.has(k)?"":i==null?"":f2(i)}</td><td>${hide&&ask.has(k)?"":m==null?"":f1(m)}</td><td class="mx">${mx?f0(mx):""}</td><td>${mx&&!(hide&&ask.has(k))?`<b class="${mx-w<0?"bad":"okm"}">${f0(mx-w)}</b>`:""}</td></tr>`).join("")}
  </table></div>
+ <div class="macBox">${[["MAC ZFW","zmac",R.zmac],["MAC TOW","tmac",R.tmac],["MAC LAW","lmac",R.lmac]].map(([n,k,v])=>`<div><small>${n}</small>${hide?`<input class="mine" data-m="${k}" value="${esc(M[k]||"")}" placeholder="? %" inputmode="decimal">`:`<b>${f1(v)} %</b>${ok2(k,v)}`}</div>`).join("")}</div>
  <div class="ofpLine">PAX ${R.paxN} × ${WB().paxKg} = ${f0(R.paxW)} · BAG 5/6/7 ${f0(num(LS.bag["5"]))}/${f0(num(LS.bag["6"]))}/${f0(num(LS.bag["7"]))} · WARD ${f0(R.wardW)}${LS.obs?" · OBS 1":""}</div>
  ${hide?"":`<div class="ofpLine">ALLOWED TRAFFIC LOAD ${f0(R.allowed)} · LIMITED BY <b>${R.limBy==="Z"?"ZFW":R.limBy==="T"?"TOW":"LAW"}</b> · UNDERLOAD ${R.under<0?'<b class="bad">':"<b>"}${f0(R.under)}</b> · RAMP ${f0(R.ramp)}</div>`}
  </div>
  ${LS.check?`<div class="btnRow"><button class="btn" id="lsCheck">${lsShown?"Hide answers":"CHECK"}</button></div>`:""}
- ${hide?"":`<div class="lsRes">${R.err.length?R.err.map(e=>`<div class="lsErr">✗ ${esc(e)}</div>`).join(""):(R.paxN+R.bagW+R.tof>0?'<div class="lsOk">✓ Within the structural weight and certified CG limits</div>':"")}${R.warn.map(w=>`<div class="lsWarn">⚠ ${esc(w)}</div>`).join("")}</div>${lsChart(R)}`}`;
+ ${hide?'<div class="tip">Check mode: type your EPLD, EZFW, ETOW, ELAW and MAC figures in the sheet, then press <b>CHECK</b> to see the answers and the CG graph.</div>':`<div class="lsRes">${R.err.length?R.err.map(e=>`<div class="lsErr">✗ ${esc(e)}</div>`).join(""):(R.paxN+R.bagW+R.tof>0?'<div class="lsOk">✓ Within the structural weight and certified CG limits</div>':"")}${R.warn.map(w=>`<div class="lsWarn">⚠ ${esc(w)}</div>`).join("")}</div>${lsChart(R)}`}`;
  document.querySelectorAll(".mine").forEach(e=>e.oninput=()=>{M[e.dataset.m]=e.value;saveLS()});
  const c=$("#lsCheck");if(c)c.onclick=()=>{lsShown=!lsShown;lsOut()};
 }
