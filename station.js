@@ -303,7 +303,7 @@ function qrhFind(term){if(!qrh())return[];const v=term.toLowerCase();return qrh(
 /* ---------- LOADSHEET TRAINER ---------- */
 const WB=()=>PACK.data&&PACK.data.wb;
 let LS;try{LS=JSON.parse(localStorage.getItem("q4ls")||"null")}catch(e){LS=null}
-const LS0=()=>({reg:0,flt:"",date:"",from:"",to:"",obs:false,pax:{},bag:{},ward:0,tof:"",trip:"",taxi:"",fiT:"",fiL:"",rtow:"",rlw:"",check:false,mine:{}});
+const LS0=()=>({reg:0,flt:"",date:"",from:"",to:"",obs:false,pax:{},bag:{},ward:0,tof:"",trip:"",taxi:"",corr:true,ai:"",kitW:"",kitI:"",rtow:"",rlw:"",check:false,mine:{}});
 if(!LS)LS=LS0();
 const saveLS=()=>{try{localStorage.setItem("q4ls",JSON.stringify(LS))}catch(e){}};
 const num=v=>{const n=parseFloat(String(v).replace(",","."));return isFinite(n)?n:0};
@@ -312,7 +312,8 @@ function macOf(W,I){const f=WB().formula;const arm=f.ref+(I-f.K)*f.C/W;return (a
 function fwdLim(W){const a=WB().cg.fwd;for(let i=1;i<a.length;i++)if(W<=a[i][0])return a[i-1][1]+(a[i][1]-a[i-1][1])*(W-a[i-1][0])/(a[i][0]-a[i-1][0]);return a[a.length-1][1]}
 function lsCalc(){
  const wb=WB(),ac=wb.fleet[LS.reg]||wb.fleet[0],R={err:[],warn:[]};
- R.dow=ac.dow+(LS.obs?wb.observer.kg:0);R.doi=ac.doi+(LS.obs?wb.observer.idx:0);
+ R.corr=LS.corr!==false;R.ai=R.corr&&LS.ai!==""&&LS.ai!=null?num(LS.ai):ac.doi;R.kitW=R.corr?num(LS.kitW):0;R.kitI=R.corr?num(LS.kitI):0;R.obsW=LS.obs?wb.observer.kg:0;R.obsI=LS.obs?wb.observer.idx:0;
+ R.dow=ac.dow+R.kitW+R.obsW;R.doi=R.ai+R.kitI+R.obsI;
  let paxN=0,paxI=0;wb.pax.forEach(z=>{const n=Math.round(num(LS.pax[z.z]));if(n>z.max)R.err.push(`Cabin zone ${z.z}: ${n} passengers, maximum ${z.max}`);paxN+=n;if(n>0)paxI+=n<=z.max?z.idx[n-1]:NaN});
  let bagW=0,bagI=0;wb.bag.forEach(b=>{const w=num(LS.bag[b.z]);if(w>b.max)R.err.push(`Baggage zone ${b.z}: ${w} kg, maximum ${b.max} kg`);bagW+=w;bagI+=look(b.t,w)});
  if(num(LS.bag["6"])+num(LS.bag["7"])>1724)R.err.push("Aft baggage: compt 1 + compt 2 above 1724 kg");
@@ -367,6 +368,12 @@ function lsPage(){
    <label>CREW <span class="ro">2/2</span></label>
    <label class="chkL"><input type="checkbox" class="lsIn" data-k="obs" ${LS.obs?"checked":""}> OBSERVER (${wb.observer.kg} kg)</label>
   </div></div>
+ <label class="chkL modeL"><input type="checkbox" class="lsIn" data-k="corr" ${LS.corr!==false?"checked":""}> <b>Index correction</b>: aircraft index + flight kit → corrected index (untick for the standard loadsheet)</label>
+ ${LS.corr!==false?`<div class="zones">
+  <label class="zone wide"><span>Aircraft index (DOI)</span>${inp("ai",LS.ai||"",String((wb.fleet[LS.reg]||wb.fleet[0]).doi),'inputmode="decimal"')}<small>blank = ${esc((wb.fleet[LS.reg]||wb.fleet[0]).reg)} value</small></label>
+  <label class="zone wide"><span>Flight kit weight (kg)</span>${inp("kitW",LS.kitW||"","0",'inputmode="decimal"')}<small>+ added, − removed</small></label>
+  <label class="zone wide"><span>Flight kit index</span>${inp("kitI",LS.kitI||"","0.00",'inputmode="decimal"')}<small>± index change</small></label>
+ </div>`:""}
  <h3 class="qh">Passengers by cabin zone <small>${wb.paxKg} kg each · 74 seats</small></h3>
  <div class="zones">${wb.pax.map(z=>`<label class="zone"><span>Zone ${esc(z.z)}</span>${inp("pax."+z.z,LS.pax[z.z]||"","0",`inputmode="numeric" type="number" min="0" max="${z.max}"`)}<small>max ${z.max}</small></label>`).join("")}</div>
  <h3 class="qh">Baggage and cargo <small>kg</small></h3>
@@ -386,20 +393,23 @@ function lsPage(){
  <div id="lsOut"></div>
  <div class="btnRow"><button class="btn ghost" id="lsPrint">🖨 Print</button><button class="btn ghost" id="lsReset">Reset</button><a class="btn ghost" href="#ls-tables">Index tables</a></div>
  <p class="src">Training aid built from ${esc(wb.src)}. Uses the certified CG limits; the operational envelope on the company trim sheet is tighter. Never use for dispatch.</p>`);
- document.querySelectorAll(".lsIn").forEach(e=>{const h=()=>{const k=e.dataset.k,v=e.type==="checkbox"?e.checked:e.value;if(k.includes(".")){const[a,b]=k.split(".");LS[a][b]=v}else LS[k]=v;saveLS();lsOut()};e.oninput=h;e.onchange=h});
+ document.querySelectorAll(".lsIn").forEach(e=>{const h=()=>{const k=e.dataset.k,v=e.type==="checkbox"?e.checked:e.value;if(k.includes(".")){const[a,b]=k.split(".");LS[a][b]=v}else LS[k]=v;saveLS();if(k==="corr"||k==="reg")lsPage();else lsOut()};e.oninput=h;e.onchange=h});
  $("#lsReset").onclick=()=>{LS=LS0();saveLS();lsPage()};$("#lsPrint").onclick=()=>window.print();
  lsOut();
 }
 let lsShown=false;
 function lsOut(){
  const R=lsCalc(),hide=LS.check&&!lsShown,M=LS.mine||(LS.mine={});
- const rows=[["BASIC WEIGHT (DOW)","dow",R.dow,R.doi,macOf(R.dow,R.doi),null],["EPLD","epld",R.epld,R.loadI,null,null],["EZFW","ezfw",R.ezfw,R.zfi,R.zmac,R.mzfw],["TOF","tof",R.tof,0,null,null],["ETOW","etow",R.etow,R.toi,R.tmac,R.mtow],["TRIP FUEL","trip",R.trip,null,null,null],["ELAW","elaw",R.elaw,R.lai,R.lmac,R.mlw]];
+ const rows=[[R.corr?"CORRECTED DOW":"BASIC WEIGHT (DOW)","dow",R.dow,R.doi,macOf(R.dow,R.doi),null],["EPLD","epld",R.epld,R.loadI,null,null],["EZFW","ezfw",R.ezfw,R.zfi,R.zmac,R.mzfw],["TOF","tof",R.tof,0,null,null],["ETOW","etow",R.etow,R.toi,R.tmac,R.mtow],["TRIP FUEL","trip",R.trip,null,null,null],["ELAW","elaw",R.elaw,R.lai,R.lmac,R.mlw]];
  const ask=new Set(["epld","ezfw","etow","elaw"]);
  const ok2=(k,v)=>{if(!LS.check||!lsShown||M[k]===undefined||M[k]==="")return"";return Math.abs(num(M[k])-v)<=0.3?' <span class="okm">✓</span>':` <span class="bad">✗ ${esc(M[k])}</span>`};
  const cell=(k,v,fmt,tol)=>{if(!hide||!ask.has(k))return fmt(v);return `<input class="mine" data-m="${k}" value="${esc(M[k]||"")}" placeholder="?" inputmode="decimal">`};
  const ok=(k,v,tol)=>{if(!LS.check||!lsShown||!ask.has(k)||M[k]===undefined||M[k]==="")return"";return Math.abs(num(M[k])-v)<=tol?'<span class="okm">✓</span>':`<span class="bad">✗ ${esc(M[k])}</span>`};
  $("#lsOut").innerHTML=`<div class="ofp sheet">
  <div class="ofpTop"><b>${esc(LS.flt||"FLT ----")}</b><span>${esc((LS.from||"----")+" – "+(LS.to||"----"))}</span><span>${esc(R.ac.reg)} · ${esc(LS.date||"")}</span></div>
+ ${R.corr?`<div class="ofpTW"><table class="ofpT corrT"><tr><th></th><th>WEIGHT kg</th><th>A/C<br>INDEX</th><th>FLIGHT<br>KIT</th><th>CORR.<br>INDEX</th></tr>
+ <tr><td>DOW</td><td>${f0(R.ac.dow)}</td><td>${f2(R.ai)}</td><td>${(R.kitI>0?"+":"")+f2(R.kitI)}${R.kitW?`<br><small>${(R.kitW>0?"+":"")+f0(R.kitW)} kg</small>`:""}</td><td><b>${f2(R.ai+R.kitI)}</b></td></tr>
+ ${LS.obs?`<tr><td>OBS</td><td>+${f0(R.obsW)}</td><td></td><td>${f2(R.obsI)}</td><td><b>${f2(R.doi)}</b></td></tr>`:""}</table></div>`:'<div class="ofpLine" style="margin:0 0 6px;border:0">STANDARD LOADSHEET · NO INDEX CORRECTION</div>'}
  <div class="ofpTW"><table class="ofpT"><tr><th></th><th>WEIGHT kg</th><th>INDEX</th><th>% MAC</th><th class="mx">MAX</th><th>MARGIN</th></tr>
  ${rows.map(([n,k,w,i,m,mx])=>`<tr class="${["ezfw","etow","elaw"].includes(k)?"tot":""}"><td>${n}</td><td>${cell(k,w,f0)}${ok(k,w,1)}</td><td>${hide&&ask.has(k)?"":i==null?"":f2(i)}</td><td>${hide&&ask.has(k)?"":m==null?"":f1(m)}</td><td class="mx">${mx?f0(mx):""}</td><td>${mx&&!(hide&&ask.has(k))?`<b class="${mx-w<0?"bad":"okm"}">${f0(mx-w)}</b>`:""}</td></tr>`).join("")}
  </table></div>
