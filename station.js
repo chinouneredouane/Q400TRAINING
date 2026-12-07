@@ -182,7 +182,8 @@ function wireSearch(inp,out,only){
   out.querySelectorAll("a[data-hl]").forEach(a=>a.onclick=()=>{pendingHL=a.dataset.hl})},250)};
 }
 function unlockPage(){
- render(crumbs([["Unlock manuals"]])+`<h2>Unlock the manuals</h2>${PACK.data?`<div class="card"><h3>✓ Manuals unlocked on this device</h3><p>AFM, AOM, MEL Procedures and the MEL guide work offline.</p><div class="btnRow"><a class="btn" href="#mel">MEL guide</a><a class="btn ghost" href="#lib">Library</a></div></div>`:locked("The AFM, AOM and MEL")}`,unlockPage);
+ const old=PACK.data&&(!PACK.data.qrh||!PACK.data.sysimg);
+ render(crumbs([["Unlock manuals"]])+`<h2>Unlock the manuals</h2>${old?`<div class="lockBox"><div class="bigIcon">⬆️</div><h3>Update available</h3><p>The QRH and the system diagrams were added. Enter the crew password once more to update the manuals on this device.</p>${unlockForm()}</div>`:PACK.data?`<div class="card"><h3>✓ Manuals unlocked on this device</h3><p>QRH, MEL guide, AFM, AOM, MEL Procedures and system diagrams work offline.</p><div class="btnRow"><a class="btn" href="#qrh">QRH</a><a class="btn ghost" href="#mel">MEL guide</a><a class="btn ghost" href="#lib">Library</a></div></div>`:locked("The AFM, AOM and MEL")}`,unlockPage);
 }
 /* ---------- QRH ---------- */
 const QUICK=["ENGINE FAILURE/FIRE/SHUTDOWN","ENGINE FIRE (On Ground)","EVACUATION","RAPID DEPRESSURIZATION","\"SMOKE\"","SMOKE or FUMES REMOVAL","PROPELLER OVERSPEED","ROLL CONTROL JAM","PITCH CONTROL JAM","ENGINE AIRSTART","LOSS OF GENERATED POWER","EMERGENCY LANDING","FORCED LANDING","ALTERNATE LANDING GEAR EXTENSION"];
@@ -191,7 +192,7 @@ const QIMG=()=>qrh().img||{};
 const shortT=t=>t.length>90?t.slice(0,88)+"…":t;
 function qrhGate(title){
  if(!PACK.data){render(crumbs([["QRH"]])+`<h2>Quick Reference Handbook</h2>`+locked("The QRH"));return false}
- if(!qrh()){render(crumbs([["QRH"]])+`<h2>Quick Reference Handbook</h2><div class="lockBox"><div class="bigIcon">⬆️</div><h3>New: the QRH</h3><p>The manuals on this device are from an older pack without the QRH. Enter the crew password once more to update them.</p>${unlockForm()}</div>`);return false}
+ if(!qrh()||!PACK.data.sysimg){render(crumbs([["QRH"]])+`<h2>Quick Reference Handbook</h2><div class="lockBox"><div class="bigIcon">⬆️</div><h3>New: the QRH</h3><p>The manuals on this device are from an older pack without the QRH. Enter the crew password once more to update them.</p>${unlockForm()}</div>`);return false}
  return true}
 function qrhTabs(a){return `<div class="qtabs"><a href="#qrh" class="${a==="nnc"?"on":""}">Non-Normal</a><a href="#qrh-normal" class="${a==="nc"?"on":""}">Normal</a><a href="#qrh-ref" class="${a==="ref"?"on":""}">Perf · Diagrams</a></div>`}
 const ticks=c=>c.items.map((x,k)=>x.t==="step"?k:-1).filter(k=>k>=0);
@@ -265,18 +266,38 @@ function qrhRef(){
  const G=[["Performance","Take-off and landing charts, speeds and power tables"],["Icing","Flight in icing conditions"],["Diagrams","System schematics"],["Annunciators","PFD, ED and caution/warning messages"]];
  render(crumbs([["QRH","qrh"],["Performance · Diagrams"]])+qrhTabs("ref")+G.map(([g,d])=>`<h3 class="qh">${esc(g)} <small>${esc(d)}</small></h3><div class="thumbs">${all.filter(v=>v.g===g).map(thumb).join("")}</div>`).join("")+`<p class="src">Images of the QRH pages. Tap a page to open it full size, zoom and rotate.</p>`)}
 let imgZoom=1,imgRot=0;
-function qrhImg(n){
- if(!qrhGate())return;const im=QIMG();const v=im[n];if(!v)return qrhRef();
- const list=Object.values(im).filter(x=>x.g===v.g).sort((a,b)=>a.n-b.n),k=list.indexOf(v);
- render(crumbs([["QRH","qrh"],[v.g==="Checklist page"?"Original page":v.g,v.g==="Checklist page"?null:"qrh-ref"],["Page "+v.lab]])+`
- <div class="pageBar">${k>0?`<a class="btn ghost sm" href="#qrh-img-${list[k-1].n}">←</a>`:'<span></span>'}<div class="pgInfo"><b>QRH ${esc(v.lab)}</b><small>${esc(v.t||v.g)}</small></div><button class="btn ghost sm" id="zIn">＋</button><button class="btn ghost sm" id="zOut">－</button><button class="btn ghost sm" id="rot">⟳</button>${k<list.length-1?`<a class="btn ghost sm" href="#qrh-img-${list[k+1].n}">→</a>`:""}</div>
- <div class="imgWrap" id="iw"><img id="qi" data-rot="0" alt="QRH page ${esc(v.lab)}" src="data:image/webp;base64,${v.d}"></div>
- <div class="pager"><a class="btn ghost" href="javascript:history.back()">← Back</a></div>
- <p class="src">Image of QRH page ${esc(v.lab)} (training copy). Check the revision against the QRH on board.</p>`);
+function viewer(v,cr,list,href,label,srcNote){
+ const k=list.indexOf(v);
+ render(crumbs(cr)+`
+ <div class="pageBar">${k>0?`<a class="btn ghost sm" href="${href(list[k-1])}">←</a>`:'<span></span>'}<div class="pgInfo"><b>${esc(label)}</b><small>${esc(v.t||"")}</small></div><button class="btn ghost sm" id="zIn">＋</button><button class="btn ghost sm" id="zOut">－</button><button class="btn ghost sm" id="rot" title="Rotate">⟳</button>${k<list.length-1?`<a class="btn ghost sm" href="${href(list[k+1])}">→</a>`:""}</div>
+ <div class="imgWrap" id="iw"><img id="qi" data-rot="0" alt="${esc(label)}" src="data:image/webp;base64,${v.d}"></div>
+ <div class="pager"><a class="btn ghost" href="javascript:history.back()">← Back</a>${k<list.length-1?`<a class="btn" href="${href(list[k+1])}">Next →</a>`:""}</div>
+ <p class="src">${esc(srcNote)}</p>`);
  const src0=`data:image/webp;base64,${v.d}`;
  const rotData=(deg)=>new Promise(r=>{if(!deg)return r(src0);const i=new Image();i.onload=()=>{const c=document.createElement("canvas"),sw=deg%180!==0;c.width=sw?i.height:i.width;c.height=sw?i.width:i.height;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.translate(c.width/2,c.height/2);x.rotate(deg*Math.PI/180);x.drawImage(i,-i.width/2,-i.height/2);r(c.toDataURL("image/png"))};i.src=src0});
  const ap=async()=>{const i=$("#qi");if(!i)return;i.style.width=(imgZoom*100)+"%";if(i.dataset.rot!==String(imgRot)){i.src=await rotData(imgRot);i.dataset.rot=imgRot}};
  $("#zIn").onclick=()=>{imgZoom=Math.min(4,imgZoom+.5);ap()};$("#zOut").onclick=()=>{imgZoom=Math.max(1,imgZoom-.5);ap()};$("#rot").onclick=()=>{imgRot=(imgRot+90)%360;ap()};imgZoom=1;imgRot=0;ap();
+}
+function qrhImg(n){
+ if(!qrhGate())return;const im=QIMG();const v=im[n];if(!v)return qrhRef();
+ const list=Object.values(im).filter(x=>x.g===v.g).sort((a,b)=>a.n-b.n);
+ viewer(v,[["QRH","qrh"],[v.g==="Checklist page"?"Original page":v.g,v.g==="Checklist page"?null:"qrh-ref"],["Page "+v.lab]],list,x=>"#qrh-img-"+x.n,"QRH "+v.lab,`Image of QRH page ${v.lab} (training copy). Check the revision against the QRH on board.`);
+}
+const SYS=()=>(PACK.data&&PACK.data.sysimg)||{};
+function sysImg(ch,i){
+ if(!PACK.data){render(crumbs([["Home","home"],["Chapter "+ch,"ch-"+ch],["Diagrams"]])+locked("The system diagrams"));return}
+ const list=SYS()[ch]||[];const v=list[i];if(!v){location.hash="ch-"+ch;return}
+ viewer(v,[["Home","home"],["Chapter "+ch,"ch-"+ch],["Figure "+v.f]],list,x=>`#sys-${ch}-${list.indexOf(x)}`,"Fig. "+v.f,`Figure ${v.f} · Dash 8-Q400 Systems (${v.src}), page ${v.pg}. Training copy.`);
+}
+function chapterExtras(n,secs){
+ if(!PACK.data)return `<div class="card lockTeaser"><h3>🔒 Diagrams and QRH checklists</h3><p>Unlock the manuals to see the original system diagrams and the QRH checklists for this system here.</p><a class="btn ghost" href="#unlock">Unlock →</a></div>`;
+ if(!PACK.data.sysimg||!qrh())return `<div class="card lockTeaser"><h3>⬆️ New: diagrams and QRH</h3><p>System diagrams and QRH checklists were added. Enter the crew password once more to update the manuals on this device.</p><a class="btn ghost" href="#unlock">Update →</a></div>`;
+ const figs=SYS()[n]||[];const q=qrh();let h="";
+ const qd=q?Object.values(q.img||{}).filter(v=>v.g==="Diagrams"&&secs.includes(+v.lab.split(".")[0])):[];
+ if(figs.length||qd.length)h+=`<div class="card"><h3>📐 System diagrams <small class="muted">${figs.length+qd.length}</small></h3><div class="thumbs">${figs.map((v,i)=>`<a class="thumb" href="#sys-${n}-${i}"><img loading="lazy" alt="" src="data:image/webp;base64,${v.d}"><span><b>${esc(v.f)}</b> ${esc(v.t)}</span></a>`).join("")}${qd.map(thumb).join("")}</div></div>`;
+ if(q&&secs.length){const cs=q.nnc.filter(c=>secs.includes(c.sec)&&!c.variant);
+  h+=`<div class="card"><h3>⚡ QRH checklists for this system <small class="muted">${cs.length}</small></h3>${cs.slice(0,60).map(c=>ckCard(c)).join("")}</div>`}
+ return h;
 }
 function qrhFind(term){if(!qrh())return[];const v=term.toLowerCase();return qrh().nnc.filter(c=>c.title.toLowerCase().includes(v)).slice(0,12)}
 /* ---------- public API used by app.js ---------- */
@@ -296,6 +317,7 @@ window.Q4S={
   if((m=/^qrh-nnc-(\d+)$/.exec(h))){qrhCk(+m[1]);return true}
   if((m=/^qrh-sec-(\d+)$/.exec(h))){qrhSec(m[1]);return true}
   if((m=/^qrh-img-(\d+)$/.exec(h))){qrhImg(m[1]);return true}
+  if((m=/^sys-(\d+)-(\d+)$/.exec(h))){sysImg(m[1],+m[2]);return true}
   const NM={afm:"The AFM",aom:"The AOM",melp:"The MEL Procedures"};
   if(!PACK.data&&(m=/^lib-(afm|aom|melp)/.exec(h))){render(crumbs([["Library","lib"],[m[1].toUpperCase()]])+`<h2>${ICON[m[1]]} ${m[1]==="melp"?"MEL Procedures":m[1].toUpperCase()}</h2>`+locked(NM[m[1]]));return true}
   if((m=/^lib-(\w+)-(\d+)-(\d+)$/.exec(h))){if(!PACK.data){libHome();return true}libPage(m[1],+m[2],+m[3]);return true}
@@ -304,6 +326,7 @@ window.Q4S={
   return false},
  find(term){return PACK.data?searchManuals(term,null).slice(0,30):[]},
  qrhFind,
+ chapterExtras,
  hasQRH:()=>!!qrh(),
  setHL(t){pendingHL=t}
 };

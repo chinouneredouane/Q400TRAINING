@@ -15,6 +15,10 @@ Offline pilot web app (PWA) for the **Dash 8-Q400 type-rating ground course** of
 - **Perf · Diagrams**: QRH performance charts and tables, icing pages, system schematics and annunciator pages as images (zoom, rotate).
 - Updating: devices that unlocked an older pack are asked for the crew password once more.
 
+## System chapters
+- 24 chapters with **190 check questions**. Each system chapter covers controls, cautions and the matching QRH section, with original training wording (`data/ch*.js` + `data/plus.js`).
+- When unlocked, every system chapter also shows the **original system diagrams** (≈155 figures from the Dash 8-Q400 systems notes, plus the QRH schematics) and the **QRH checklists for that system**, one tap away.
+
 ## MEL guide and manual library
 - **MEL guide** (like 737 STATION): pick the ATA chapter → the item → see repair category, number installed/required, (M)/(O), tick each dispatch condition, read the placard, the (O) operating procedure and the (M) maintenance procedure, and open the MEL page.
 - **Library**: AFM, AOM and MEL Procedures, page by page, with chapter/section index, go-to-page, search across all manuals (with highlight), ← → keys, text size.

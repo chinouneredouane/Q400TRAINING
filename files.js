@@ -33,5 +33,6 @@ self.Q4FILES = [
   "./data/ch21.js",
   "./data/ch22.js",
   "./data/ch23.js",
-  "./data/ch24.js"
+  "./data/ch24.js",
+  "./data/plus.js"
 ];

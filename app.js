@@ -5,7 +5,7 @@
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 const strip=s=>String(s).replace(/<[^>]+>/g,"");
-const CH=[];
+const CH=[];const PLUS={};
 const PASS=0.75;
 const GROUPS=[
  ["Aircraft",[1,22,24]],
@@ -19,15 +19,17 @@ const done=n=>!!(P[n]&&P[n].best>=PASS);
 
 window.Q4={
  ch(c){CH.push(c)},
+ plus(n,o){(PLUS[n]=PLUS[n]||[]).push(o)},
  start(){
   CH.sort((a,b)=>a.n-b.n);
+  CH.forEach(c=>(PLUS[c.n]||[]).forEach(o=>{if(o.sections)c.sections=c.sections.concat(o.sections);if(o.keys)c.keys=c.keys.concat(o.keys);if(o.quiz)c.quiz=c.quiz.concat(o.quiz)}));
   const LINK={1:["wing span"],2:["pack","21"],3:["cabin altitude","21"],4:["hydraulic","29"],5:["APU","49"],6:["ESID","31"],7:["AHRS","34"],8:["ARCDU","23"],9:["MASTER WARNING","31"],10:["TRU","24"],11:["fire bottle","26"],12:["spoiler","27"],13:["fuel imbalance","28"],14:["autopilot","22"],15:["de-ice","30"],16:["landing gear","32"],17:["emergency light","33"],18:["oxygen","35"],19:["bleed","36"],20:["NTOP","73"],21:["autofeather","61"],22:["center of gravity"],23:["WAT"],24:["VMO"]};
   CH.forEach(c=>{const l=LINK[c.n];if(l){c.find=c.find||l[0];if(l[1])c.mel=c.mel||l[1]}});
   const QS={2:[4],3:[4],4:[12],5:[5],6:[6],7:[6],8:[6],9:[6],10:[9],11:[7,5],12:[10],13:[11],14:[6],15:[13],16:[14],18:[4],19:[4],20:[5],21:[5],23:[8]};
   CH.forEach(c=>{c.qrh=c.qrh||QS[c.n]||[]});
   buildNav();progress();
   window.addEventListener("hashchange",route);
-  window.addEventListener("packchange",()=>{buildNav();const h=location.hash.slice(1);if(/^(qrh|mel|lib|unlock|home|search-)/.test(h)||!h)route()});
+  window.addEventListener("packchange",()=>{buildNav();const h=location.hash.slice(1);if(/^(qrh|sys-|ch-|mel|lib|unlock|home|search-)/.test(h)||!h)route()});
   (window.Q4S?Q4S.ready():Promise.resolve()).finally(route);
   $("#menuBtn").onclick=()=>toggleNav(true);$("#scrim").onclick=()=>toggleNav(false);
   offline();
@@ -100,6 +102,7 @@ function chapter(n){
  h+=`<div class="keybox"><div class="kbh">🔑 Key to keep</div><ul>${c.keys.map(k=>`<li>${k}</li>`).join("")}</ul></div>`;
  h+=`<div class="ref">Reference: ${esc(c.ref)}</div>`;
  h+=`<div class="btnRow"><a class="btn ghost" href="#search-${encodeURIComponent(c.find||c.t.split(/[ (]/)[0])}">🔎 Find “${esc(c.find||c.t.split(/[ (]/)[0])}” in AFM / AOM / MEL</a>${c.mel?`<a class="btn ghost" href="#mel-${c.mel}">🛠 MEL ATA ${c.mel}</a>`:""}${(c.qrh||[]).map(q=>`<a class="btn ghost" href="#qrh-sec-${q}">⚡ QRH section ${q}</a>`).join("")}</div>`;
+ if(window.Q4S&&Q4S.chapterExtras)h+=Q4S.chapterExtras(n,c.qrh||[]);
  const prev=CH[CH.indexOf(c)-1],next=CH[CH.indexOf(c)+1];
  h+=`<div class="btnRow"><a class="btn" href="#quiz-${n}">Chapter check (${c.quiz.length} questions) →</a>${prev?`<a class="btn ghost" href="#ch-${prev.n}">‹ ${esc(prev.t)}</a>`:""}${next?`<a class="btn ghost" href="#ch-${next.n}">${esc(next.t)} ›</a>`:""}</div>`;
  h+=NOTICE+foot();$("#main").innerHTML=h;
