@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q400 STATION · Domestic Airlines Training</title>
+<meta name="description" content="Dash 8 Q400 type-rating ground course: 24 chapters of study notes, key points and quizzes. Works offline.">
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Q400 STATION">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#0d1117;--panel:#141a22;--panel2:#1b232e;--line:#273241;--text:#e6edf3;--muted:#8b98a8;
+--accent:#4cc2ff;--amber:#ffb340;--green:#3ddc84;--red:#ff5f56;--magenta:#e07cff}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;line-height:1.55}
+a{color:var(--accent)}
+b{color:#fff}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:rgba(13,17,23,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top h1{font-size:15px;margin:0;font-weight:600;letter-spacing:.2px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top h1 span{color:var(--accent)}
+.top h1 small{color:var(--muted);font-weight:400;margin-left:6px}
+.menuBtn{display:none;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 10px;font-size:16px;cursor:pointer}
+.prog{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.bar{width:110px;height:6px;background:var(--panel2);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--green));width:0;transition:width .4s}
+.badge{font-size:11px;padding:3px 8px;border-radius:20px;border:1px solid var(--line);color:var(--muted)}
+.badge.ok{color:var(--green);border-color:#1f5c3a}
+.wrap{display:grid;grid-template-columns:290px 1fr;min-height:calc(100vh - 52px)}
+nav{border-right:1px solid var(--line);background:var(--panel);padding:14px 10px;position:sticky;top:52px;height:calc(100vh - 52px);overflow-y:auto}
+.search{width:100%;padding:9px 11px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;font-size:13px;margin-bottom:10px}
+.navSec{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:14px 10px 6px}
+.navItem{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:14px;color:var(--text);text-decoration:none}
+.navItem:hover{background:var(--panel2)}
+.navItem.active{background:#1d3347;box-shadow:inset 3px 0 0 var(--accent)}
+.navNum{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:11px;width:26px;height:26px;border-radius:6px;display:grid;place-items:center;background:var(--panel2);color:var(--muted);flex:none}
+.navItem.done .navNum{background:var(--green);color:#06210f}
+.navItem small{display:block;color:var(--muted);font-size:11px}
+main{padding:26px clamp(16px,4vw,48px) 80px;max-width:920px;width:100%}
+.crumbs{font-size:12px;color:var(--muted);margin-bottom:10px}
+.crumbs a{color:var(--muted);text-decoration:none}.crumbs i{margin:0 6px;font-style:normal}
+h2{font-size:26px;margin:4px 0 6px;letter-spacing:-.3px}
+.ata{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--accent)}
+.lead{font-size:16px;color:#c9d4df;border-left:3px solid var(--accent);padding:4px 0 4px 14px;margin:14px 0 22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:14px 0}
+.card h3{margin:0 0 8px;font-size:16px;color:var(--accent)}
+.card ul{margin:6px 0 0;padding-left:20px}.card li{margin:5px 0}
+.card p{margin:6px 0}
+.keybox{background:linear-gradient(180deg,#1b2a1f,#151d18);border:1px solid #2c5a3c;border-radius:12px;padding:14px 18px;margin:22px 0}
+.keybox .kbh{font-weight:700;color:var(--green);margin-bottom:6px}
+.keybox ul{margin:0;padding-left:20px}.keybox li{margin:5px 0}
+.ref{font-size:12px;color:var(--muted);margin-top:10px}
+.btn{display:inline-block;background:var(--accent);color:#04121c;border:0;border-radius:9px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+.btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.btnRow{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:12px;margin:16px 0}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;text-decoration:none;color:var(--text);display:flex;flex-direction:column;gap:6px;min-height:104px}
+.tile:hover{border-color:var(--accent)}
+.tile .n{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--muted)}
+.tile .t{font-weight:600}
+.tile .s{font-size:12px;color:var(--muted);margin-top:auto}
+.tile.done{border-color:#1f5c3a}.tile.done .s{color:var(--green)}
+.hero{background:radial-gradient(1200px 300px at 0 0,#16324a,transparent),var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
+.hero h2{font-size:30px}
+.stats{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;color:var(--muted);font-size:13px}
+.stats b{font-size:20px;display:block}
+.notice{font-size:12px;color:var(--amber);border:1px solid #5a4520;background:#1f1a10;border-radius:10px;padding:10px 12px;margin:16px 0}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+.q .qt{font-weight:600;margin-bottom:8px}
+.opt{display:block;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 12px;margin:6px 0;font:inherit;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt.right{border-color:var(--green);background:#12301f}
+.opt.wrong{border-color:var(--red);background:#331414}
+.opt[disabled]{cursor:default}
+.exp{font-size:13px;color:#c9d4df;margin-top:6px;display:none}
+.q.answered .exp{display:block}
+.score{font-size:18px;font-weight:700;margin:16px 0}
+.results a{display:block;padding:8px 0;border-bottom:1px solid var(--line);text-decoration:none}
+mark{background:#5a4a12;color:#fff;border-radius:3px;padding:0 2px}
+footer{color:var(--muted);font-size:12px;margin-top:40px;border-top:1px solid var(--line);padding-top:14px}
+.scrim{display:none}
+@media (max-width:860px){
+ .wrap{grid-template-columns:1fr}
+ .menuBtn{display:block}
+ nav{position:fixed;left:0;top:0;bottom:0;width:86%;max-width:320px;height:100vh;z-index:40;transform:translateX(-105%);transition:transform .25s;padding-top:calc(14px + env(safe-area-inset-top))}
+ nav.open{transform:none}
+ .scrim.show{display:block;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:30}
+ .prog .bar{width:60px}
+ .top h1 small{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="menuBtn" id="menuBtn" aria-label="Open chapters">☰</button>
+  <h1><span>Q400</span> STATION <small>Domestic Airlines · Type Rating Ground Course</small></h1>
+  <div class="prog" title="Chapters completed"><div class="bar"><i id="progBar"></i></div><span id="progTxt">0/24</span></div>
+  <span class="badge" id="offBadge">Online</span>
+</header>
+<div class="scrim" id="scrim"></div>
+<div class="wrap">
+  <nav id="nav" aria-label="Chapters"></nav>
+  <main id="main"></main>
+</div>
+<script src="app.js"></script>
+<script src="data/ch01.js"></script>
+<script src="data/ch02.js"></script>
+<script src="data/ch03.js"></script>
+<script src="data/ch04.js"></script>
+<script src="data/ch05.js"></script>
+<script src="data/ch06.js"></script>
+<script src="data/ch07.js"></script>
+<script src="data/ch08.js"></script>
+<script src="data/ch09.js"></script>
+<script src="data/ch10.js"></script>
+<script src="data/ch11.js"></script>
+<script src="data/ch12.js"></script>
+<script src="data/ch13.js"></script>
+<script src="data/ch14.js"></script>
+<script src="data/ch15.js"></script>
+<script src="data/ch16.js"></script>
+<script src="data/ch17.js"></script>
+<script src="data/ch18.js"></script>
+<script src="data/ch19.js"></script>
+<script src="data/ch20.js"></script>
+<script src="data/ch21.js"></script>
+<script src="data/ch22.js"></script>
+<script src="data/ch23.js"></script>
+<script src="data/ch24.js"></script>
+<script>Q4.start();</script>
+</body>
+</html>
