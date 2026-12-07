@@ -454,7 +454,7 @@ function lsDoc(R){
  const left=[`DOI    ${Rt(n2(R.doi),6)}   LIZFW  ${Rt(hv(n2(R.zfi)),6)}`,`LITOW  ${Rt(hv(n2(R.toi)),6)}   LILAW  ${Rt(hv(n2(R.lai)),6)}`,`MACZFW ${Rt(hv(n1(R.zmac)),6)}   MACTOW ${Rt(hv(n1(R.tmac)),6)}`,`MACLAW ${Rt(hv(n1(R.lmac)),6)}   FUEL INDEX 0`,seat.slice(0,4).join("."),seat.slice(4).join("."),"CABIN AREA TRIM"];
  const ixl=(n,W)=>`${L(n,4)}FWD ${Rt(blank?B:n2(idxAt(W,fwdLim(W))),7)}   AFT ${Rt(blank?B:n2(idxAt(W,wb.cg.aft)),7)}`;
  const lines=[
- "D O M E S T I C   A I R L I N E S   LOADSHEET TRAINER",
+ "D O M E S T I C   A I R L I N E S   LOADSHEET",
  "LOADSHEET                 CHECKED BY ________   APPROVED ________   EDNO 1",
  "ALL WEIGHTS IN KILOS      TRAINING ONLY - NOT FOR DISPATCH","",
  "FROM/TO   FLIGHT          A/C-REG  VERSION  CREW    DATE         TIME",
