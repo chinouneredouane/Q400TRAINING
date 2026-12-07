@@ -20,7 +20,7 @@ Offline pilot web app (PWA) for the **Dash 8-Q400 type-rating ground course** of
 - Passengers by cabin zone (1A, 1–7), baggage zones 5/6/7, wardrobe, observer; CG envelope chart.
 - **Check mode**: the trainee types EPLD, EZFW, ETOW and ELAW, then presses CHECK.
 - **Index tables**: all weight and index tables of the weight and balance chapter (encrypted pack).
-- Fuel index is typed from the trim sheet until the fuel index table is added.
+- Fuel index = 0 (company loadsheet): TOW and LAW index equal the ZFW index.
 
 ## System chapters
 - 24 chapters with **190 check questions**. Each system chapter covers controls, cautions and the matching QRH section, with original training wording (`data/ch*.js` + `data/plus.js`).

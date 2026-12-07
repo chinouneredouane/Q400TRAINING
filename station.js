@@ -328,8 +328,7 @@ function lsCalc(){
  const a=[["Z",R.mzfw-R.dow],["T",R.mtow-R.dow-R.tof],["L",R.mlw-R.dow-(R.tof-R.trip)]];a.sort((x,y)=>x[1]-y[1]);
  R.allowed=a[0][1];R.limBy=a[0][0];R.under=R.allowed-R.epld;
  R.zmac=macOf(R.ezfw,R.zfi);
- R.hasFI=LS.fiT!==""&&LS.fiL!=="";
- if(R.hasFI){R.toi=R.zfi+num(LS.fiT);R.lai=R.zfi+num(LS.fiL);R.tmac=macOf(R.etow,R.toi);R.lmac=macOf(R.elaw,R.lai)}
+ R.hasFI=true;R.toi=R.zfi;R.lai=R.zfi;R.tmac=macOf(R.etow,R.toi);R.lmac=macOf(R.elaw,R.lai);
  const chk=(n,W,m)=>{if(!isFinite(m))return;const f=fwdLim(W);if(m<f-1e-9)R.err.push(`${n} CG ${m.toFixed(1)} % MAC is forward of the limit (${f.toFixed(1)} %)`);if(m>wb.cg.aft)R.err.push(`${n} CG ${m.toFixed(1)} % MAC is aft of the limit (${wb.cg.aft} %)`)};
  if(R.ezfw>R.mzfw)R.err.push(`EZFW ${Math.round(R.ezfw)} kg above MZFW ${R.mzfw} kg`);
  if(R.etow>R.mtow)R.err.push(`ETOW ${Math.round(R.etow)} kg above the limit ${R.mtow} kg`);
@@ -379,12 +378,10 @@ function lsPage(){
   <label class="zone wide"><span>TOF (take-off fuel)</span>${inp("tof",LS.tof,"3000",'inputmode="numeric" type="number" min="0"')}</label>
   <label class="zone wide"><span>TRIP FUEL</span>${inp("trip",LS.trip,"1200",'inputmode="numeric" type="number" min="0"')}</label>
   <label class="zone wide"><span>Taxi fuel</span>${inp("taxi",LS.taxi,"90",'inputmode="numeric" type="number" min="0"')}</label>
-  <label class="zone wide"><span>Fuel index at TOF</span>${inp("fiT",LS.fiT,"from trim sheet",'inputmode="decimal"')}</label>
-  <label class="zone wide"><span>Fuel index at landing fuel</span>${inp("fiL",LS.fiL,"from trim sheet",'inputmode="decimal"')}</label>
   <label class="zone wide"><span>RTOW (performance) <small>optional</small></span>${inp("rtow",LS.rtow,String(wb.limits.MTOW),'inputmode="numeric" type="number"')}</label>
   <label class="zone wide"><span>RLW (performance) <small>optional</small></span>${inp("rlw",LS.rlw,String(wb.limits.MLW),'inputmode="numeric" type="number"')}</label>
  </div>
- <div class="tip">The fuel index table is not in MANEX B: type the fuel index from your trim sheet. ETOW and ELAW are calculated without it; their CG needs it.</div>
+ <div class="tip">Fuel index is taken as <b>0</b> (no fuel index in the company loadsheet): TOW and LAW index = ZFW index.</div>
  <label class="chkL modeL"><input type="checkbox" class="lsIn" data-k="check" ${LS.check?"checked":""}> <b>Check mode</b>: hide the answers, I type my own figures and press CHECK</label>
  <div id="lsOut"></div>
  <div class="btnRow"><button class="btn ghost" id="lsPrint">🖨 Print</button><button class="btn ghost" id="lsReset">Reset</button><a class="btn ghost" href="#ls-tables">Index tables</a></div>
@@ -396,7 +393,7 @@ function lsPage(){
 let lsShown=false;
 function lsOut(){
  const R=lsCalc(),hide=LS.check&&!lsShown,M=LS.mine||(LS.mine={});
- const rows=[["BASIC WEIGHT (DOW)","dow",R.dow,R.doi,macOf(R.dow,R.doi),null],["EPLD","epld",R.epld,R.loadI,null,null],["EZFW","ezfw",R.ezfw,R.zfi,R.zmac,R.mzfw],["TOF","tof",R.tof,R.hasFI?num(LS.fiT):NaN,null,null],["ETOW","etow",R.etow,R.toi,R.tmac,R.mtow],["TRIP FUEL","trip",R.trip,null,null,null],["ELAW","elaw",R.elaw,R.lai,R.lmac,R.mlw]];
+ const rows=[["BASIC WEIGHT (DOW)","dow",R.dow,R.doi,macOf(R.dow,R.doi),null],["EPLD","epld",R.epld,R.loadI,null,null],["EZFW","ezfw",R.ezfw,R.zfi,R.zmac,R.mzfw],["TOF","tof",R.tof,0,null,null],["ETOW","etow",R.etow,R.toi,R.tmac,R.mtow],["TRIP FUEL","trip",R.trip,null,null,null],["ELAW","elaw",R.elaw,R.lai,R.lmac,R.mlw]];
  const ask=new Set(["epld","ezfw","etow","elaw"]);
  const cell=(k,v,fmt,tol)=>{if(!hide||!ask.has(k))return fmt(v);return `<input class="mine" data-m="${k}" value="${esc(M[k]||"")}" placeholder="?" inputmode="decimal">`};
  const ok=(k,v,tol)=>{if(!LS.check||!lsShown||!ask.has(k)||M[k]===undefined||M[k]==="")return"";return Math.abs(num(M[k])-v)<=tol?'<span class="okm">✓</span>':`<span class="bad">✗ ${esc(M[k])}</span>`};
