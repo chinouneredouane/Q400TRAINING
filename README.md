@@ -8,6 +8,14 @@ Offline pilot web app (PWA) for the **Dash 8-Q400 type-rating ground course** of
 - **Search** across all chapters.
 - **Progress** saved on the device; **offline** once loaded (service worker).
 
+## MEL guide and manual library
+- **MEL guide** (like 737 STATION): pick the ATA chapter → the item → see repair category, number installed/required, (M)/(O), tick each dispatch condition, read the placard, the (O) operating procedure and the (M) maintenance procedure, and open the MEL page.
+- **Library**: AFM, AOM and MEL Procedures, page by page, with chapter/section index, go-to-page, search across all manuals (with highlight), ← → keys, text size.
+- **Search** in the menu covers the course notes and the manuals together; every course chapter has a "Find in AFM / AOM / MEL" button and a link to its MEL ATA chapter.
+
+### Manuals are encrypted
+The AFM, AOM and MEL are proprietary, so they are stored only as `pack.enc` (AES-256-GCM, PBKDF2-SHA256). Nobody can read them without the **crew password**. Open **🔑 Unlock manuals** (or MEL / Library) once and enter it: the manuals are saved on the device and work offline. Share the password privately with trainees, **never in this repo**.
+
 ## Install on a phone
 1. Open the GitHub Pages link in **Safari** (iPhone) or **Chrome** (Android).
 2. iPhone: **Share → Add to Home Screen**. Android: **menu → Install app**.
@@ -33,5 +41,5 @@ After any change, bump `VERSION` in `sw.js` (for example `q400-v2`). Installed c
 
 ## Offline
 - In the app, open **⇣ Save offline** (menu or top badge) and press **Save offline now**. The badge then shows **✓ Offline ready**.
-- **PC copy without installation**: download `Q400-STATION-offline.zip` from the app, unzip, double-click `index.html`.
+- **PC copy without installation**: download `Q400-STATION-offline.zip` from the app, unzip, double-click `index.html` (course and quizzes; the encrypted manuals need the web version).
 - After changing content, rebuild the ZIP with `python3 tools/make_zip.py`.

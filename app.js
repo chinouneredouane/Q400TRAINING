@@ -21,8 +21,12 @@ window.Q4={
  ch(c){CH.push(c)},
  start(){
   CH.sort((a,b)=>a.n-b.n);
+  const LINK={1:["wing span"],2:["pack","21"],3:["cabin altitude","21"],4:["hydraulic","29"],5:["APU","49"],6:["ESID","31"],7:["AHRS","34"],8:["ARCDU","23"],9:["MASTER WARNING","31"],10:["TRU","24"],11:["fire bottle","26"],12:["spoiler","27"],13:["fuel imbalance","28"],14:["autopilot","22"],15:["de-ice","30"],16:["landing gear","32"],17:["emergency light","33"],18:["oxygen","35"],19:["bleed","36"],20:["NTOP","73"],21:["autofeather","61"],22:["center of gravity"],23:["WAT"],24:["VMO"]};
+  CH.forEach(c=>{const l=LINK[c.n];if(l){c.find=c.find||l[0];if(l[1])c.mel=c.mel||l[1]}});
   buildNav();progress();
-  window.addEventListener("hashchange",route);route();
+  window.addEventListener("hashchange",route);
+  window.addEventListener("packchange",()=>{buildNav();const h=location.hash.slice(1);if(/^(mel|lib|unlock|home|search-)/.test(h)||!h)route()});
+  (window.Q4S?Q4S.ready():Promise.resolve()).finally(route);
   $("#menuBtn").onclick=()=>toggleNav(true);$("#scrim").onclick=()=>toggleNav(false);
   offline();
  }
@@ -35,18 +39,24 @@ function buildNav(){
  h+=`<a class="navItem" href="#home" data-r="home"><span class="navNum">⌂</span><span>Home</span></a>`;
  GROUPS.forEach(([g,ns])=>{h+=`<div class="navSec">${g}</div>`;ns.forEach(n=>{const c=byN(n);if(!c)return;
   h+=`<a class="navItem${done(n)?" done":""}" href="#ch-${n}" data-r="ch-${n}"><span class="navNum">${String(n).padStart(2,"0")}</span><span>${esc(c.t)}<small>${esc(c.ata)}</small></span></a>`})});
+ const un=window.Q4S&&Q4S.has();
+ h+=`<div class="navSec">Manuals ${un?"":"🔒"}</div><a class="navItem" href="#mel" data-r="mel"><span class="navNum">M</span><span>MEL guide<small>Items, categories, (M)/(O)</small></span></a><a class="navItem" href="#lib" data-r="lib"><span class="navNum">📚</span><span>Library<small>AFM · AOM · MEL Procedures</small></span></a>${un?"":`<a class="navItem" href="#unlock" data-r="unlock"><span class="navNum">🔑</span><span>Unlock manuals<small>Crew password</small></span></a>`}`;
  h+=`<div class="navSec">Test</div><a class="navItem" href="#exam" data-r="exam"><span class="navNum">✎</span><span>Final exam<small>40 random questions</small></span></a>`;
  h+=`<a class="navItem" href="#offline" data-r="offline"><span class="navNum">⇣</span><span>Save offline<small>Use without internet</small></span></a>`;
  h+=`<a class="navItem" href="#about" data-r="about"><span class="navNum">i</span><span>About & disclaimer</span></a>`;
  $("#nav").innerHTML=h;
  const q=$("#q");q.addEventListener("keydown",e=>{if(e.key==="Enter"){location.hash="search-"+encodeURIComponent(q.value.trim())}});
+ q.placeholder=(window.Q4S&&Q4S.has())?"Search course + AFM/AOM/MEL…":"Search all chapters…";
 }
 function markNav(r){document.querySelectorAll(".navItem").forEach(a=>{a.classList.toggle("active",a.dataset.r===r);const m=/^ch-(\d+)$/.exec(a.dataset.r||"");if(m)a.classList.toggle("done",done(+m[1]))})}
 function progress(){const d=CH.filter(c=>done(c.n)).length;$("#progBar").style.width=(CH.length?d/CH.length*100:0)+"%";$("#progTxt").textContent=`${d}/${CH.length}`}
 
 function route(){
  const h=decodeURIComponent(location.hash.slice(1)||"home");toggleNav(false);
- let m;
+ let m;document.onkeydown=null;
+ const sec=/^(mel)/.test(h)?"mel":/^(lib|unlock)/.test(h)?"lib":h==="exam"?"exam":h==="offline"?"offline":"course";
+ document.querySelectorAll("[data-tab]").forEach(t=>t.classList.toggle("on",t.dataset.tab===sec));
+ if(window.Q4S&&Q4S.route(h)){markNav(h.replace(/^(mel|lib)-.*/,"$1"));return}
  if((m=/^ch-(\d+)$/.exec(h)))chapter(+m[1]);
  else if((m=/^quiz-(\d+)$/.exec(h)))quiz(+m[1]);
  else if(h==="exam")exam();
@@ -64,7 +74,9 @@ function home(){
  let h=`<div class="hero"><div class="ata">DASH 8-Q400 · TYPE RATING GROUND COURSE</div><h2>Q400 STATION</h2>
  <p style="margin:6px 0 0;color:#c9d4df">${CH.length} chapters covering the aircraft, every system, performance and limitations. Read the notes, learn the <b>key to keep</b> points, then pass each chapter check (${PASS*100}%). Progress is saved on this device and everything works offline once loaded.</p>
  <div class="stats"><div><b>${CH.length}</b>chapters</div><div><b>${CH.reduce((a,c)=>a+c.quiz.length,0)}</b>check questions</div><div><b>${d}</b>passed</div></div>
- <div class="btnRow"><a class="btn" href="#ch-${(CH.find(c=>!done(c.n))||CH[0]).n}">${d?"Continue":"Start"} →</a><a class="btn ghost" href="#exam">Final exam</a><a class="btn ghost" href="#offline">⇣ Save offline</a></div></div>`;
+ <div class="btnRow"><a class="btn" href="#ch-${(CH.find(c=>!done(c.n))||CH[0]).n}">${d?"Continue":"Start"} →</a><a class="btn ghost" href="#exam">Final exam</a><a class="btn ghost" href="#offline">⇣ Save offline</a></div></div>
+ <div class="quick"><a href="#mel" class="qa"><span>🛠</span><b>MEL guide</b><small>Find an item, check dispatch</small></a><a href="#lib-afm" class="qa"><span>📘</span><b>AFM</b><small>Flight Manual</small></a><a href="#lib-aom" class="qa"><span>📗</span><b>AOM</b><small>Operating Manual</small></a><a href="#lib-melp" class="qa"><span>📙</span><b>MEL Procedures</b><small>(O) and (M)</small></a></div>
+ ${window.Q4S&&!Q4S.has()?`<div class="notice" style="color:var(--text)">🔒 The MEL guide, AFM and AOM need the crew password once. <a href="#unlock">Unlock the manuals →</a></div>`:""}`;
  GROUPS.forEach(([g,ns])=>{h+=`<h3 style="margin:26px 0 0;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.8px">${g}</h3><div class="grid">`;
   ns.forEach(n=>{const c=byN(n);if(!c)return;const p=P[n];
    h+=`<a class="tile${done(n)?" done":""}" href="#ch-${n}"><span class="n">${String(n).padStart(2,"0")} · ${esc(c.ata)}</span><span class="t">${esc(c.t)}</span><span class="s">${p?(done(n)?"✓ Passed ":"Best ")+Math.round(p.best*100)+"%":"Not started"}</span></a>`});h+=`</div>`});
@@ -76,6 +88,7 @@ function chapter(n){
  c.sections.forEach(s=>{h+=`<div class="card"><h3>${esc(s.h)}</h3>${(s.p||[]).map(p=>`<p>${p}</p>`).join("")}${s.b?`<ul>${s.b.map(b=>`<li>${b}</li>`).join("")}</ul>`:""}</div>`});
  h+=`<div class="keybox"><div class="kbh">🔑 Key to keep</div><ul>${c.keys.map(k=>`<li>${k}</li>`).join("")}</ul></div>`;
  h+=`<div class="ref">Reference: ${esc(c.ref)}</div>`;
+ h+=`<div class="btnRow"><a class="btn ghost" href="#search-${encodeURIComponent(c.find||c.t.split(/[ (]/)[0])}">🔎 Find “${esc(c.find||c.t.split(/[ (]/)[0])}” in AFM / AOM / MEL</a>${c.mel?`<a class="btn ghost" href="#mel-${c.mel}">🛠 MEL ATA ${c.mel}</a>`:""}</div>`;
  const prev=CH[CH.indexOf(c)-1],next=CH[CH.indexOf(c)+1];
  h+=`<div class="btnRow"><a class="btn" href="#quiz-${n}">Chapter check (${c.quiz.length} questions) →</a>${prev?`<a class="btn ghost" href="#ch-${prev.n}">‹ ${esc(prev.t)}</a>`:""}${next?`<a class="btn ghost" href="#ch-${next.n}">${esc(next.t)} ›</a>`:""}</div>`;
  h+=NOTICE+foot();$("#main").innerHTML=h;
@@ -116,7 +129,11 @@ function search(term){
  CH.forEach(c=>{const items=[c.lead,...c.keys,...c.sections.flatMap(s=>[s.h,...(s.p||[]),...(s.b||[])])];
   items.forEach(t=>{const s=strip(t);if(re.test(s))hits.push([c,s])})});
  const mk=s=>esc(s).replace(new RegExp("("+term.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","ig"),"<mark>$1</mark>");
- $("#main").innerHTML=crumbs([["Home","home"],["Search"]])+`<h2>“${esc(term)}”</h2><p style="color:var(--muted)">${hits.length} result${hits.length===1?"":"s"}</p><div class="card results">${hits.slice(0,120).map(([c,s])=>`<a href="#ch-${c.n}"><span class="ata">Ch ${c.n} · ${esc(c.t)}</span><br>${mk(s)}</a>`).join("")||"No match."}</div>`;
+ const mh=window.Q4S?Q4S.find(term):[];
+ $("#main").innerHTML=crumbs([["Home","home"],["Search"]])+`<h2>“${esc(term)}”</h2>
+ <h3 class="qh">Course notes · ${hits.length}</h3><div class="card results">${hits.slice(0,60).map(([c,s])=>`<a href="#ch-${c.n}"><span class="ata">Ch ${c.n} · ${esc(c.t)}</span><br>${mk(s)}</a>`).join("")||"No match."}</div>
+ <h3 class="qh">Manuals (AFM · AOM · MEL Procedures) · ${mh.length}${mh.length>=30?"+":""}</h3>${window.Q4S&&Q4S.has()?`<div class="card results">${mh.map(x=>`<a href="#lib-${x.m.id}-${x.ci}-${x.pi}" data-hl="${esc(term)}"><span class="ata">${esc(x.m.name)} ${esc(x.p.l)} · ${esc(x.p.t)}</span>${x.line?`<br>${mk(x.line.slice(0,160))}`:""}</a>`).join("")||"No match."}</div>`:`<div class="notice" style="color:var(--text)">🔒 <a href="#unlock">Unlock the manuals</a> to search the AFM, AOM and MEL too.</div>`}`;
+ document.querySelectorAll("a[data-hl]").forEach(x=>x.onclick=()=>Q4S.setHL(x.dataset.hl));
 }
 function about(){
  $("#main").innerHTML=crumbs([["Home","home"],["About"]])+`<h2>About Q400 STATION</h2>
@@ -175,7 +192,7 @@ function offlinePage(){
   <li><b>Android</b> (Chrome): menu ⋮ → <b>Install app</b> (or Add to Home screen).</li>
   <li><b>Windows / Mac</b> (Chrome or Edge): click the install icon in the address bar, or menu → <b>Install Q400 STATION</b>.</li>
   <li>Then open the app once while online and wait for <b style="color:var(--green)">✓ Offline ready</b>.</li></ul></div>`;
- h+=`<div class="card"><h3>Offline copy for a PC (no installation)</h3><p>Download the ZIP, unzip it, and double-click <b>index.html</b>. It runs from the files, with no internet. Progress is saved in that browser.</p><div class="btnRow"><a class="btn ghost" href="Q400-STATION-offline.zip" download>⇩ Download ZIP</a></div></div>`;
+ h+=`<div class="card"><h3>Offline copy for a PC (no installation)</h3><p>Download the ZIP, unzip it, and double-click <b>index.html</b>. It runs from the files, with no internet (course, quizzes, exam). The encrypted MEL, AFM and AOM open only in the web version or the installed app.</p><div class="btnRow"><a class="btn ghost" href="Q400-STATION-offline.zip" download>⇩ Download ZIP</a></div></div>`;
  h+=foot();$("#main").innerHTML=h;
  const sb=$("#saveBtn");if(sb)sb.onclick=()=>saveOffline(sb);
  const ib=$("#instBtn");if(ib)ib.onclick=async()=>{installEvt.prompt();await installEvt.userChoice;installEvt=null;offlinePage()};
