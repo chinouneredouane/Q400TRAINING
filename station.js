@@ -391,12 +391,87 @@ function lsPage(){
  <div class="tip">Fuel index is taken as <b>0</b> (no fuel index in the company loadsheet): TOW and LAW index = ZFW index.</div>
  <label class="chkL modeL"><input type="checkbox" class="lsIn" data-k="check" ${LS.check?"checked":""}> <b>Check mode</b>: hide the answers, I type my own figures and press CHECK</label>
  <div id="lsOut"></div>
- <div class="btnRow"><button class="btn ghost" id="lsPrint">🖨 Print</button><button class="btn ghost" id="lsReset">Reset</button><a class="btn ghost" href="#ls-tables">Index tables</a></div>
+ <div class="btnRow"><button class="btn" id="lsPrint">🖨 Print loadsheet (A4)</button><button class="btn ghost" id="lsReset">Reset</button><a class="btn ghost" href="#ls-tables">Index tables</a></div>
  <p class="src">Training aid built from ${esc(wb.src)}. Uses the certified CG limits; the operational envelope on the company trim sheet is tighter. Never use for dispatch.</p>`);
  document.querySelectorAll(".lsIn").forEach(e=>{const h=()=>{const k=e.dataset.k,v=e.type==="checkbox"?e.checked:e.value;if(k.includes(".")){const[a,b]=k.split(".");LS[a][b]=v}else LS[k]=v;saveLS();if(k==="corr"||k==="reg")lsPage();else lsOut()};e.oninput=h;e.onchange=h});
- $("#lsReset").onclick=()=>{LS=LS0();saveLS();lsPage()};$("#lsPrint").onclick=()=>window.print();
+ $("#lsReset").onclick=()=>{LS=LS0();saveLS();lsPage()};$("#lsPrint").onclick=lsPrintNow;
  lsOut();
 }
+/* printed loadsheet (one A4 page, computer-loadsheet style) */
+function idxAt(W,mac){const f=WB().formula;const arm=f.lemac+mac/100*f.mac;return W*(arm-f.ref)/f.C+f.K}
+function lsDocGraph(R,blank){
+ const W0=14000,W1=30000,M0=10,M1=40,w=300,h=270,x=m=>34+(m-M0)/(M1-M0)*(w-44),y=W=>h-26-(W-W0)/(W1-W0)*(h-40);
+ const wb=WB(),fw=wb.cg.fwd.slice(1),top=wb.limits.MTOW;
+ const env=[[fw[0][1],W0],...fw.map(p=>[p[1],p[0]]),[wb.cg.aft,top],[wb.cg.aft,W0]];
+ const g=[];for(let m=10;m<=40;m+=5)g.push(`<line x1="${x(m)}" y1="${y(W0)}" x2="${x(m)}" y2="${y(W1)}" stroke="#000" stroke-width=".3"/><text x="${x(m)}" y="${h-12}" text-anchor="middle">${m}</text>`);
+ for(let W=14000;W<=30000;W+=2000)g.push(`<line x1="${x(M0)}" y1="${y(W)}" x2="${x(M1)}" y2="${y(W)}" stroke="#000" stroke-width=".3"/><text x="${x(M0)-4}" y="${y(W)+3}" text-anchor="end">${W/1000}</text>`);
+ const lims=[["MZFW",wb.limits.MZFW],["MLW",wb.limits.MLW],["MTOW",wb.limits.MTOW]].map(([n,W])=>`<line x1="${x(fwdLim(W))}" y1="${y(W)}" x2="${x(wb.cg.aft)}" y2="${y(W)}" stroke="#000" stroke-dasharray="3 2"/><text x="${x(wb.cg.aft)+3}" y="${y(W)+3}">${n}</text>`).join("");
+ const P=blank?[]:[["ZFW",R.ezfw,R.zmac,"c"],["TOW",R.etow,R.tmac,"s"],["LAW",R.elaw,R.lmac,"t"]].filter(p=>isFinite(p[2])&&p[1]>0);
+ const mk=(p)=>{const cx=x(p[2]),cy=y(p[1]);return (p[3]==="c"?`<circle cx="${cx}" cy="${cy}" r="3.5" fill="none" stroke="#000" stroke-width="1.4"/>`:p[3]==="s"?`<rect x="${cx-3.5}" y="${cy-3.5}" width="7" height="7" fill="#000"/>`:`<path d="M${cx-4} ${cy-4}L${cx+4} ${cy+4}M${cx+4} ${cy-4}L${cx-4} ${cy+4}" stroke="#000" stroke-width="1.6"/>`)+`<text x="${cx+6}" y="${cy-4}">${p[0]}</text>`};
+ return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" font-family="Courier New,Courier,monospace" font-size="9" fill="#000">${g.join("")}<polygon points="${env.map(p=>x(p[0])+","+y(p[1])).join(" ")}" fill="none" stroke="#000" stroke-width="1.6"/>${lims}${P.map(mk).join("")}
+ <text x="${(x(M0)+x(M1))/2}" y="${h-1}" text-anchor="middle">CG % MAC</text><text x="2" y="${y(W1)-4}">WEIGHT T</text></svg>`}
+function lsDoc(R){
+ const wb=WB(),blank=LS.check&&!lsShown,B="_____";
+ const L=(s,n)=>{s=String(s);return s.length>=n?s.slice(0,n):s+" ".repeat(n-s.length)},Rt=(s,n)=>{s=String(s);return s.length>=n?s:" ".repeat(n-s.length)+s};
+ const n0=v=>isFinite(v)?String(Math.round(v)):"-",n2=v=>isFinite(v)?v.toFixed(2):"-",n1=v=>isFinite(v)?v.toFixed(1):"-";
+ const hv=v=>blank?B:v,tr=v=>{const t=Math.abs(v).toFixed(1);return v<0?t+"-":t};
+ const up=s=>String(s||"").toUpperCase();
+ const d=new Date(),mon=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+ const date=up(LS.date)||(String(d.getDate()).padStart(2,"0")+mon[d.getMonth()]+d.getFullYear());
+ const time=String(d.getUTCHours()).padStart(2,"0")+String(d.getUTCMinutes()).padStart(2,"0")+"Z";
+ const reg=R.ac.reg.replace("-",""),flt=(up(LS.flt)||"DAH0000")+"/"+date.slice(0,5);
+ const bags=wb.bag.map(b=>b.z+"/"+n0(num(LS.bag[b.z]))).join(" ")+(R.wardW?" W/"+n0(R.wardW):"");
+ const seat=wb.pax.map(z=>z.z+"/"+(Math.round(num(LS.pax[z.z]))||0));
+ const crew="2/2/"+(LS.obs?1:0);
+ const lim=k=>R.limBy===k?"L":" ";
+ const star="*".repeat(78);
+ const right=[ "          LAST MINUTE CHANGES"," DEST  SPEC    CL/CPT  + - WEIGHT"," ____  ______  ______  ________"," ____  ______  ______  ________"," ____  ______  ______  ________","",""];
+ const left=[`DOI    ${Rt(n2(R.doi),6)}   LIZFW  ${Rt(hv(n2(R.zfi)),6)}`,`LITOW  ${Rt(hv(n2(R.toi)),6)}   LILAW  ${Rt(hv(n2(R.lai)),6)}`,`MACZFW ${Rt(hv(n1(R.zmac)),6)}   MACTOW ${Rt(hv(n1(R.tmac)),6)}`,`MACLAW ${Rt(hv(n1(R.lmac)),6)}   FUEL INDEX 0`,seat.slice(0,4).join("."),seat.slice(4).join("."),"CABIN AREA TRIM"];
+ const ixl=(n,W)=>`${L(n,4)}FWD ${Rt(blank?B:n2(idxAt(W,fwdLim(W))),7)}   AFT ${Rt(blank?B:n2(idxAt(W,wb.cg.aft)),7)}`;
+ const lines=[
+ "D O M E S T I C   A I R L I N E S   LOADSHEET TRAINER",
+ "LOADSHEET                 CHECKED BY ________   APPROVED ________   EDNO 1",
+ "ALL WEIGHTS IN KILOS      TRAINING ONLY - NOT FOR DISPATCH","",
+ "FROM/TO   FLIGHT          A/C-REG  VERSION  CREW    DATE         TIME",
+ `${L((up(LS.from)||"XXXX")+" "+(up(LS.to)||"XXXX"),10)}${L(flt,16)}${L(reg,9)}${L("74Y",9)}${L(crew,8)}${L(date,13)}${time}`,"",
+ `${L("",26)}WEIGHT      DISTRIBUTION`,
+ `${L("LOAD IN COMPARTMENTS",24)}${Rt(n0(R.bagW+R.wardW),8)}      ${bags}`,
+ `${L("PASSENGER/CABIN BAG",24)}${Rt(n0(R.paxW),8)}      ${R.paxN}/0/0          TTL ${R.paxN}`,
+ `${L("",38)}PAX Y  ${R.paxN}`,
+ star,
+ `${L("TOTAL TRAFFIC LOAD",24)}${Rt(hv(n0(R.epld)),8)}`,
+ `${L("DRY OPERATING WEIGHT",24)}${Rt(n0(R.dow),8)}`,
+ `${L("ZERO FUEL WEIGHT ACTUAL",24)}${Rt(hv(n0(R.ezfw)),8)}   MAX ${Rt(n0(R.mzfw),6)}  ${lim("Z")}     ADJ`,
+ `${L("TAKE OFF FUEL",24)}${Rt(n0(R.tof),8)}`,
+ `${L("TAKE OFF WEIGHT  ACTUAL",24)}${Rt(hv(n0(R.etow)),8)}   MAX ${Rt(n0(R.mtow),6)}  ${lim("T")}     ADJ`,
+ `${L("TRIP FUEL",24)}${Rt(n0(R.trip),8)}`,
+ `${L("LANDING WEIGHT   ACTUAL",24)}${Rt(hv(n0(R.elaw)),8)}   MAX ${Rt(n0(R.mlw),6)}  ${lim("L")}     ADJ`,"",
+ `${L("BALANCE AND SEATING CONDITIONS",36)}*${"*".repeat(41)}`,
+ ...left.map((l,i)=>`${L(l,36)}*${right[i]||""}`),
+ `${L("UNDERLOAD BEFORE LMC   "+(blank?B:n0(R.under)),36)}*          LMC TOTAL  ________`,
+ star,
+ "CAPTAINS INFORMATION AND LOADMESSAGE BEFORE LMC","",
+ "INDEX LIMIT "+ixl("TOW",R.etow),"            "+ixl("LAW",R.elaw),"            "+ixl("ZFW",R.ezfw),"",
+ `TAXI FUEL ${Rt(n0(R.taxi),5)}   TAXI WEIGHT ACTUAL ${Rt(hv(n0(R.ramp)),6)}   MAX ${n0(wb.limits.MRW)}`,"",
+ "PAXWEIGHTS USED    Y  ADULT "+wb.paxKg,
+ "ACTUAL BAGWEIGHTS USED",
+ "AIRCRAFT TYPE DHC8-400",
+ R.corr?"INDEX CORRECTION   A/C "+n2(R.ai)+"  FKT "+tr(R.kitI)+"  CORR "+n2(R.ai+R.kitI):"STANDARD LOADSHEET - NO INDEX CORRECTION","",
+ "LOADSHEET PREPARED BY ______________",
+ "CAPTAIN: ______________","",
+ `-${up(LS.to)||"XXXX"}.${R.paxN}.T${n0(R.bagW+R.wardW)}.${wb.bag.map(b=>b.z+"/"+n0(num(LS.bag[b.z]))).join(".")}.PAX/${R.paxN}.PAD/0`,
+ "SI",
+ "SERVICE WEIGHT ADJ WGT/IND",
+ "ADD",
+ ...(R.corr&&(R.kitW||R.kitI)?[`${L("FKT",22)}${Rt(n0(R.kitW),6)}    ${tr(R.kitI)}`]:[]),
+ ...(LS.obs?[`${L("OBS",22)}${Rt(n0(R.obsW),6)}    ${tr(R.obsI)}`]:[]),
+ ...(!(R.corr&&(R.kitW||R.kitI))&&!LS.obs?["NIL"]:[]),
+ "DEDUCTIONS","NIL"];
+ return `<div class="lsDoc" id="lsDoc"><pre>${esc(lines.join("\n"))}</pre><div class="lsDocG">${lsDocGraph(R,blank)}</div></div>`}
+
+function lsPrintNow(){let pa=document.getElementById("printArea");if(!pa){pa=document.createElement("div");pa.id="printArea";document.body.appendChild(pa)}
+ pa.innerHTML=lsDoc(lsCalc()).replace('id="lsDoc"','');document.body.classList.add("printLS");
+ const done=()=>{document.body.classList.remove("printLS");pa.innerHTML="";window.removeEventListener("afterprint",done)};window.addEventListener("afterprint",done);setTimeout(()=>window.print(),60)}
 let lsShown=false;
 function lsOut(){
  const R=lsCalc(),hide=LS.check&&!lsShown,M=LS.mine||(LS.mine={});
@@ -418,9 +493,11 @@ function lsOut(){
  ${hide?"":`<div class="ofpLine">ALLOWED TRAFFIC LOAD ${f0(R.allowed)} · LIMITED BY <b>${R.limBy==="Z"?"ZFW":R.limBy==="T"?"TOW":"LAW"}</b> · UNDERLOAD ${R.under<0?'<b class="bad">':"<b>"}${f0(R.under)}</b> · RAMP ${f0(R.ramp)}</div>`}
  </div>
  ${LS.check?`<div class="btnRow"><button class="btn" id="lsCheck">${lsShown?"Hide answers":"CHECK"}</button></div>`:""}
+ <details class="docPrev" ${LS.docOpen?"open":""}><summary>📄 Printed loadsheet (A4 preview)</summary><div class="docScroll">${lsDoc(R)}</div></details>
  ${hide?'<div class="tip">Check mode: type your EPLD, EZFW, ETOW, ELAW and MAC figures in the sheet, then press <b>CHECK</b> to see the answers and the CG graph.</div>':`<div class="lsRes">${R.err.length?R.err.map(e=>`<div class="lsErr">✗ ${esc(e)}</div>`).join(""):(R.paxN+R.bagW+R.tof>0?'<div class="lsOk">✓ Within the structural weight and certified CG limits</div>':"")}${R.warn.map(w=>`<div class="lsWarn">⚠ ${esc(w)}</div>`).join("")}</div>${lsChart(R)}`}`;
  document.querySelectorAll(".mine").forEach(e=>e.oninput=()=>{M[e.dataset.m]=e.value;saveLS()});
  const c=$("#lsCheck");if(c)c.onclick=()=>{lsShown=!lsShown;lsOut()};
+ const dp=document.querySelector(".docPrev");if(dp)dp.ontoggle=()=>{LS.docOpen=dp.open;saveLS()};
 }
 function lsTables(){
  if(!PACK.data||!WB())return lsPage();const wb=WB();
