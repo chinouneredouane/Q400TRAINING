@@ -41,5 +41,3 @@ After any change, bump `VERSION` in `sw.js` (for example `q400-v2`). Installed c
 
 ## Offline
 - In the app, open **⇣ Save offline** (menu or top badge) and press **Save offline now**. The badge then shows **✓ Offline ready**.
-- **PC copy without installation**: download `Q400-STATION-offline.zip` from the app, unzip, double-click `index.html` (course and quizzes; the encrypted manuals need the web version).
-- After changing content, rebuild the ZIP with `python3 tools/make_zip.py`.

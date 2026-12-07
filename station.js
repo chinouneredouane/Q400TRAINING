@@ -38,7 +38,7 @@ const mel=()=>PACK.data?PACK.data.mel:[];
 function locked(what){return `<div class="lockBox"><div class="bigIcon">🔒</div><h3>${esc(what)} is locked</h3><p>The AFM, AOM and MEL are proprietary manuals, stored encrypted. Enter the crew password once: they are saved on this device and work offline.</p>${unlockForm()}</div>`}
 function unlockForm(){return `<form class="unlock" id="ulF"><input id="ulPw" type="password" class="search" placeholder="Crew password" autocomplete="current-password" autocapitalize="characters"><button class="btn" type="submit">Unlock</button></form><div id="ulMsg" class="msg"></div>`}
 function wireUnlock(again){const f=$("#ulF");if(!f)return;const say=h=>{const m=$("#ulMsg");if(m)m.innerHTML=h};
- f.onsubmit=async e=>{e.preventDefault();const btn=f.querySelector("button");btn.disabled=true;say("Unlocking… (a few seconds)");try{await unlock($("#ulPw").value);say('<span style="color:var(--green)">Unlocked ✓</span>');again()}catch(err){say(`<span style="color:var(--red)">${esc(err.message)}</span>`);btn.disabled=false}}}
+ f.onsubmit=async e=>{e.preventDefault();const btn=f.querySelector("button");btn.disabled=true;say("Unlocking… (a few seconds)");try{await unlock($("#ulPw").value);say('<span style="color:var(--green)">Unlocked ✓</span>')}catch(err){say(`<span style="color:var(--red)">${esc(err.message)}</span>`);btn.disabled=false}}}
 function render(html,again){$("#main").innerHTML=html;wireUnlock(again);window.scrollTo(0,0)}
 const fmtText=lines=>`<pre class="page">${esc(lines.join("\n"))}</pre>`;
 /* ---------- MEL guide ---------- */
@@ -176,6 +176,8 @@ window.Q4S={
   if((m=/^mel-(\d{2})-(\d+)$/.exec(h))){melItem(m[1],+m[2]);return true}
   if(h==="lib"){libHome();return true}
   if(h==="unlock"){unlockPage();return true}
+  const NM={afm:"The AFM",aom:"The AOM",melp:"The MEL Procedures"};
+  if(!PACK.data&&(m=/^lib-(afm|aom|melp)/.exec(h))){render(crumbs([["Library","lib"],[m[1].toUpperCase()]])+`<h2>${ICON[m[1]]} ${m[1]==="melp"?"MEL Procedures":m[1].toUpperCase()}</h2>`+locked(NM[m[1]]));return true}
   if((m=/^lib-(\w+)-(\d+)-(\d+)$/.exec(h))){if(!PACK.data){libHome();return true}libPage(m[1],+m[2],+m[3]);return true}
   if((m=/^lib-(\w+)-(\d+)$/.exec(h))){if(!PACK.data){libHome();return true}libChapter(m[1],+m[2]);return true}
   if((m=/^lib-(\w+)$/.exec(h))){if(!PACK.data){libHome();return true}libManual(m[1]);return true}

@@ -103,7 +103,8 @@ footer{color:var(--muted);font-size:12px;margin-top:40px;border-top:1px solid va
 .bottom{display:none}
 .quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin:16px 0}
 .qa{display:flex;flex-direction:column;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;text-decoration:none;color:var(--text)}
-.qa:hover{border-color:var(--accent)}.qa span{font-size:22px}.qa small{color:var(--muted)}
+.qa:hover{border-color:var(--accent)}
+.quick.top4{margin:0 0 16px}.quick.top4 .qa{border-color:#2a4a63;background:linear-gradient(180deg,#152534,#121a23)}.qa span{font-size:22px}.qa small{color:var(--muted)}
 .qh{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:22px 0 8px}
 .search.big{font-size:16px;padding:12px 14px}
 /* MEL */
@@ -163,6 +164,7 @@ pre.page{background:#0a0e13;border:1px solid var(--line);border-radius:10px;padd
  .bottom a{flex:1;display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--muted);text-decoration:none;padding:4px 0;border-radius:8px}
  .bottom a span{font-size:19px;line-height:1.2}.bottom a.on{color:var(--accent);background:#14202b}
  main{padding-bottom:110px}
+ .quick.top4{grid-template-columns:1fr 1fr;gap:8px}.quick.top4 .qa{padding:10px}.quick.top4 .qa small{font-size:11px}
  .mGrid{grid-template-columns:1fr 1fr 1fr}.mBox b{font-size:20px}.mFlags{grid-template-columns:1fr}
  .pageBar{top:calc(52px + env(safe-area-inset-top))}
  pre.page{font-size:11px}
@@ -174,7 +176,7 @@ pre.page{background:#0a0e13;border:1px solid var(--line);border-radius:10px;padd
   <button class="menuBtn" id="menuBtn" aria-label="Open chapters">☰</button>
   <h1><span>Q400</span> STATION <small>Domestic Airlines · Type Rating Ground Course</small></h1>
   <div class="prog" title="Chapters completed"><div class="bar"><i id="progBar"></i></div><span id="progTxt">0/24</span></div>
-  <nav class="tabs" aria-label="Sections"><a data-tab="course" href="#home">📖 Course</a><a data-tab="mel" href="#mel">🛠 MEL</a><a data-tab="lib" href="#lib">📚 Library</a><a data-tab="exam" href="#exam">✎ Exam</a></nav>
+  <nav class="tabs" aria-label="Sections"><a data-tab="course" href="#home">📖 Course</a><a data-tab="mel" href="#mel">🛠 MEL</a><a data-tab="afm" href="#lib-afm">📘 AFM</a><a data-tab="aom" href="#lib-aom">📗 AOM</a><a data-tab="exam" href="#exam">✎ Exam</a></nav>
   <a class="badge" id="offBadge" href="#offline" title="Offline status">Online</a>
 </header>
 <div class="scrim" id="scrim"></div>
@@ -182,7 +184,7 @@ pre.page{background:#0a0e13;border:1px solid var(--line);border-radius:10px;padd
   <nav id="nav" aria-label="Chapters"></nav>
   <main id="main"></main>
 </div>
-<nav class="bottom" aria-label="Sections"><a data-tab="course" href="#home"><span>📖</span>Course</a><a data-tab="mel" href="#mel"><span>🛠</span>MEL</a><a data-tab="lib" href="#lib"><span>📚</span>Library</a><a data-tab="exam" href="#exam"><span>✎</span>Exam</a><a data-tab="offline" href="#offline"><span>⇣</span>Offline</a></nav>
+<nav class="bottom" aria-label="Sections"><a data-tab="course" href="#home"><span>📖</span>Course</a><a data-tab="mel" href="#mel"><span>🛠</span>MEL</a><a data-tab="afm" href="#lib-afm"><span>📘</span>AFM</a><a data-tab="aom" href="#lib-aom"><span>📗</span>AOM</a><a data-tab="exam" href="#exam"><span>✎</span>Exam</a></nav>
 <script src="files.js"></script>
 <script src="station.js"></script>
 <script src="app.js"></script>

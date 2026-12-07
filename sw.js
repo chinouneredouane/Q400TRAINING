@@ -1,6 +1,6 @@
 // Q400 STATION — offline service worker.
 // Bump VERSION whenever any app file changes so installed copies update.
-const VERSION = "q400-v3";
+const VERSION = "q400-v4";
 importScripts("files.js");
 const FILES = self.Q4FILES;
 
@@ -13,7 +13,7 @@ async function precache() {
     await cache.put(f, res);
   }));
 }
-self.addEventListener("install", e => { e.waitUntil(precache()); });
+self.addEventListener("install", e => { e.waitUntil(precache().then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
@@ -33,7 +33,11 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
   // Pages: always answer from the saved app (works in airplane mode).
   if (req.mode === "navigate") {
-    e.respondWith(caches.match("./index.html").then(hit => hit || fetch(req)));
+    // Online: fresh page (so updates show at once); offline: saved page.
+    e.respondWith(fetch(req).then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put("./index.html", copy)); }
+      return res;
+    }).catch(() => caches.match("./index.html")));
     return;
   }
   // Other files: cache first, refresh in the background when online.

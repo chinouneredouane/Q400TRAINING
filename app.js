@@ -37,11 +37,16 @@ function toggleNav(o){$("#nav").classList.toggle("open",o);$("#scrim").classList
 function buildNav(){
  let h=`<input class="search" id="q" type="search" placeholder="Search all chapters…" aria-label="Search">`;
  h+=`<a class="navItem" href="#home" data-r="home"><span class="navNum">⌂</span><span>Home</span></a>`;
+ const un=window.Q4S&&Q4S.has();
+ h+=`<div class="navSec">Manuals ${un?"":"🔒"}</div>
+ <a class="navItem" href="#mel" data-r="mel"><span class="navNum">🛠</span><span>MEL<small>Find an item, check dispatch</small></span></a>
+ <a class="navItem" href="#lib-afm" data-r="lib-afm"><span class="navNum">📘</span><span>AFM<small>Airplane Flight Manual</small></span></a>
+ <a class="navItem" href="#lib-aom" data-r="lib-aom"><span class="navNum">📗</span><span>AOM<small>Aeroplane Operating Manual</small></span></a>
+ <a class="navItem" href="#lib-melp" data-r="lib-melp"><span class="navNum">📙</span><span>MEL Procedures<small>(O) and (M) procedures</small></span></a>
+ ${un?"":`<a class="navItem" href="#unlock" data-r="unlock"><span class="navNum">🔑</span><span>Unlock manuals<small>Crew password, once</small></span></a>`}`;
  GROUPS.forEach(([g,ns])=>{h+=`<div class="navSec">${g}</div>`;ns.forEach(n=>{const c=byN(n);if(!c)return;
   h+=`<a class="navItem${done(n)?" done":""}" href="#ch-${n}" data-r="ch-${n}"><span class="navNum">${String(n).padStart(2,"0")}</span><span>${esc(c.t)}<small>${esc(c.ata)}</small></span></a>`})});
- const un=window.Q4S&&Q4S.has();
- h+=`<div class="navSec">Manuals ${un?"":"🔒"}</div><a class="navItem" href="#mel" data-r="mel"><span class="navNum">M</span><span>MEL guide<small>Items, categories, (M)/(O)</small></span></a><a class="navItem" href="#lib" data-r="lib"><span class="navNum">📚</span><span>Library<small>AFM · AOM · MEL Procedures</small></span></a>${un?"":`<a class="navItem" href="#unlock" data-r="unlock"><span class="navNum">🔑</span><span>Unlock manuals<small>Crew password</small></span></a>`}`;
- h+=`<div class="navSec">Test</div><a class="navItem" href="#exam" data-r="exam"><span class="navNum">✎</span><span>Final exam<small>40 random questions</small></span></a>`;
+  h+=`<div class="navSec">Test</div><a class="navItem" href="#exam" data-r="exam"><span class="navNum">✎</span><span>Final exam<small>40 random questions</small></span></a>`;
  h+=`<a class="navItem" href="#offline" data-r="offline"><span class="navNum">⇣</span><span>Save offline<small>Use without internet</small></span></a>`;
  h+=`<a class="navItem" href="#about" data-r="about"><span class="navNum">i</span><span>About & disclaimer</span></a>`;
  $("#nav").innerHTML=h;
@@ -54,9 +59,9 @@ function progress(){const d=CH.filter(c=>done(c.n)).length;$("#progBar").style.w
 function route(){
  const h=decodeURIComponent(location.hash.slice(1)||"home");toggleNav(false);
  let m;document.onkeydown=null;
- const sec=/^(mel)/.test(h)?"mel":/^(lib|unlock)/.test(h)?"lib":h==="exam"?"exam":h==="offline"?"offline":"course";
+ const sec=/^lib-afm/.test(h)?"afm":/^lib-aom/.test(h)?"aom":/^(mel|lib-melp)/.test(h)?"mel":/^(lib|unlock)/.test(h)?"lib":h==="exam"?"exam":h==="offline"?"offline":"course";
  document.querySelectorAll("[data-tab]").forEach(t=>t.classList.toggle("on",t.dataset.tab===sec));
- if(window.Q4S&&Q4S.route(h)){markNav(h.replace(/^(mel|lib)-.*/,"$1"));return}
+ if(window.Q4S&&Q4S.route(h)){const mm=/^lib-(afm|aom|melp)/.exec(h);markNav(mm?"lib-"+mm[1]:h.replace(/^mel-.*/,"mel"));return}
  if((m=/^ch-(\d+)$/.exec(h)))chapter(+m[1]);
  else if((m=/^quiz-(\d+)$/.exec(h)))quiz(+m[1]);
  else if(h==="exam")exam();
@@ -71,12 +76,12 @@ const NOTICE=`<div class="notice">Training material only — not for operational
 
 function home(){
  const d=CH.filter(c=>done(c.n)).length;
- let h=`<div class="hero"><div class="ata">DASH 8-Q400 · TYPE RATING GROUND COURSE</div><h2>Q400 STATION</h2>
+ let h=`<div class="quick top4"><a href="#mel" class="qa"><span>🛠</span><b>MEL</b><small>Find an item, check dispatch</small></a><a href="#lib-afm" class="qa"><span>📘</span><b>AFM</b><small>Airplane Flight Manual</small></a><a href="#lib-aom" class="qa"><span>📗</span><b>AOM</b><small>Operating Manual</small></a><a href="#lib-melp" class="qa"><span>📙</span><b>MEL Procedures</b><small>(O) and (M)</small></a></div>
+ ${window.Q4S&&!Q4S.has()?`<div class="notice" style="color:var(--text)">🔒 MEL, AFM and AOM open with the crew password (once per device). <a href="#unlock">Unlock now →</a></div>`:""}
+ <div class="hero"><div class="ata">DASH 8-Q400 · TYPE RATING GROUND COURSE</div><h2>Q400 STATION</h2>
  <p style="margin:6px 0 0;color:#c9d4df">${CH.length} chapters covering the aircraft, every system, performance and limitations. Read the notes, learn the <b>key to keep</b> points, then pass each chapter check (${PASS*100}%). Progress is saved on this device and everything works offline once loaded.</p>
  <div class="stats"><div><b>${CH.length}</b>chapters</div><div><b>${CH.reduce((a,c)=>a+c.quiz.length,0)}</b>check questions</div><div><b>${d}</b>passed</div></div>
- <div class="btnRow"><a class="btn" href="#ch-${(CH.find(c=>!done(c.n))||CH[0]).n}">${d?"Continue":"Start"} →</a><a class="btn ghost" href="#exam">Final exam</a><a class="btn ghost" href="#offline">⇣ Save offline</a></div></div>
- <div class="quick"><a href="#mel" class="qa"><span>🛠</span><b>MEL guide</b><small>Find an item, check dispatch</small></a><a href="#lib-afm" class="qa"><span>📘</span><b>AFM</b><small>Flight Manual</small></a><a href="#lib-aom" class="qa"><span>📗</span><b>AOM</b><small>Operating Manual</small></a><a href="#lib-melp" class="qa"><span>📙</span><b>MEL Procedures</b><small>(O) and (M)</small></a></div>
- ${window.Q4S&&!Q4S.has()?`<div class="notice" style="color:var(--text)">🔒 The MEL guide, AFM and AOM need the crew password once. <a href="#unlock">Unlock the manuals →</a></div>`:""}`;
+ <div class="btnRow"><a class="btn" href="#ch-${(CH.find(c=>!done(c.n))||CH[0]).n}">${d?"Continue":"Start"} →</a><a class="btn ghost" href="#exam">Final exam</a><a class="btn ghost" href="#offline">⇣ Save offline</a></div></div>`;
  GROUPS.forEach(([g,ns])=>{h+=`<h3 style="margin:26px 0 0;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.8px">${g}</h3><div class="grid">`;
   ns.forEach(n=>{const c=byN(n);if(!c)return;const p=P[n];
    h+=`<a class="tile${done(n)?" done":""}" href="#ch-${n}"><span class="n">${String(n).padStart(2,"0")} · ${esc(c.ata)}</span><span class="t">${esc(c.t)}</span><span class="s">${p?(done(n)?"✓ Passed ":"Best ")+Math.round(p.best*100)+"%":"Not started"}</span></a>`});h+=`</div>`});
@@ -192,7 +197,6 @@ function offlinePage(){
   <li><b>Android</b> (Chrome): menu ⋮ → <b>Install app</b> (or Add to Home screen).</li>
   <li><b>Windows / Mac</b> (Chrome or Edge): click the install icon in the address bar, or menu → <b>Install Q400 STATION</b>.</li>
   <li>Then open the app once while online and wait for <b style="color:var(--green)">✓ Offline ready</b>.</li></ul></div>`;
- h+=`<div class="card"><h3>Offline copy for a PC (no installation)</h3><p>Download the ZIP, unzip it, and double-click <b>index.html</b>. It runs from the files, with no internet (course, quizzes, exam). The encrypted MEL, AFM and AOM open only in the web version or the installed app.</p><div class="btnRow"><a class="btn ghost" href="Q400-STATION-offline.zip" download>⇩ Download ZIP</a></div></div>`;
  h+=foot();$("#main").innerHTML=h;
  const sb=$("#saveBtn");if(sb)sb.onclick=()=>saveOffline(sb);
  const ib=$("#instBtn");if(ib)ib.onclick=async()=>{installEvt.prompt();await installEvt.userChoice;installEvt=null;offlinePage()};
@@ -202,7 +206,9 @@ function offline(){
  if("serviceWorker" in navigator&&location.protocol!=="file:"){
   navigator.serviceWorker.register("sw.js").then(reg=>{
    navigator.serviceWorker.ready.then(()=>setTimeout(checkCache,500));
-   navigator.serviceWorker.addEventListener("controllerchange",()=>setTimeout(checkCache,500));
+   let reloaded=false,had=!!navigator.serviceWorker.controller;
+   navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!reloaded){reloaded=true;location.reload()}else setTimeout(checkCache,500)});
+   reg.update().catch(()=>{});
    reg.addEventListener("updatefound",()=>{const w=reg.installing;w&&w.addEventListener("statechange",()=>{
     if(w.state==="installed"&&navigator.serviceWorker.controller){const b=$("#offBadge");b.textContent="Update ↻";b.className="badge warn";b.onclick=e=>{e.preventDefault();w.postMessage({type:"skip"});setTimeout(()=>location.reload(),300)}}
     if(w.state==="activated")checkCache()})});
