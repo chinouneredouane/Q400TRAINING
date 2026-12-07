@@ -29,7 +29,11 @@ b{color:#fff}
 .bar{width:110px;height:6px;background:var(--panel2);border-radius:4px;overflow:hidden}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--green));width:0;transition:width .4s}
 .badge{font-size:11px;padding:3px 8px;border-radius:20px;border:1px solid var(--line);color:var(--muted)}
+.badge{text-decoration:none}
 .badge.ok{color:var(--green);border-color:#1f5c3a}
+.badge.warn{color:var(--amber);border-color:#5a4520}
+.stat{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.stat:last-child{border:0}
+.stat span{color:var(--muted)}
 .wrap{display:grid;grid-template-columns:290px 1fr;min-height:calc(100vh - 52px)}
 nav{border-right:1px solid var(--line);background:var(--panel);padding:14px 10px;position:sticky;top:52px;height:calc(100vh - 52px);overflow-y:auto}
 .search{width:100%;padding:9px 11px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;font-size:13px;margin-bottom:10px}
@@ -99,13 +103,14 @@ footer{color:var(--muted);font-size:12px;margin-top:40px;border-top:1px solid va
   <button class="menuBtn" id="menuBtn" aria-label="Open chapters">☰</button>
   <h1><span>Q400</span> STATION <small>Domestic Airlines · Type Rating Ground Course</small></h1>
   <div class="prog" title="Chapters completed"><div class="bar"><i id="progBar"></i></div><span id="progTxt">0/24</span></div>
-  <span class="badge" id="offBadge">Online</span>
+  <a class="badge" id="offBadge" href="#offline" title="Offline status">Online</a>
 </header>
 <div class="scrim" id="scrim"></div>
 <div class="wrap">
   <nav id="nav" aria-label="Chapters"></nav>
   <main id="main"></main>
 </div>
+<script src="files.js"></script>
 <script src="app.js"></script>
 <script src="data/ch01.js"></script>
 <script src="data/ch02.js"></script>

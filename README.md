@@ -30,3 +30,8 @@ Q4.ch({n:10, id:"electrical", ata:"ATA 24", t:"Electrical", ref:"FCOM Vol 1 §12
 
 ## Updating the app
 After any change, bump `VERSION` in `sw.js` (for example `q400-v2`). Installed copies then show an **Update ↻** badge.
+
+## Offline
+- In the app, open **⇣ Save offline** (menu or top badge) and press **Save offline now**. The badge then shows **✓ Offline ready**.
+- **PC copy without installation**: download `Q400-STATION-offline.zip` from the app, unzip, double-click `index.html`.
+- After changing content, rebuild the ZIP with `python3 tools/make_zip.py`.

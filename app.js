@@ -36,6 +36,7 @@ function buildNav(){
  GROUPS.forEach(([g,ns])=>{h+=`<div class="navSec">${g}</div>`;ns.forEach(n=>{const c=byN(n);if(!c)return;
   h+=`<a class="navItem${done(n)?" done":""}" href="#ch-${n}" data-r="ch-${n}"><span class="navNum">${String(n).padStart(2,"0")}</span><span>${esc(c.t)}<small>${esc(c.ata)}</small></span></a>`})});
  h+=`<div class="navSec">Test</div><a class="navItem" href="#exam" data-r="exam"><span class="navNum">✎</span><span>Final exam<small>40 random questions</small></span></a>`;
+ h+=`<a class="navItem" href="#offline" data-r="offline"><span class="navNum">⇣</span><span>Save offline<small>Use without internet</small></span></a>`;
  h+=`<a class="navItem" href="#about" data-r="about"><span class="navNum">i</span><span>About & disclaimer</span></a>`;
  $("#nav").innerHTML=h;
  const q=$("#q");q.addEventListener("keydown",e=>{if(e.key==="Enter"){location.hash="search-"+encodeURIComponent(q.value.trim())}});
@@ -50,6 +51,7 @@ function route(){
  else if((m=/^quiz-(\d+)$/.exec(h)))quiz(+m[1]);
  else if(h==="exam")exam();
  else if(h==="about")about();
+ else if(h==="offline")offlinePage();
  else if(h.startsWith("search-"))search(h.slice(7));
  else home();
  markNav(h.startsWith("quiz-")?"ch-"+h.slice(5):h);window.scrollTo(0,0);
@@ -62,7 +64,7 @@ function home(){
  let h=`<div class="hero"><div class="ata">DASH 8-Q400 · TYPE RATING GROUND COURSE</div><h2>Q400 STATION</h2>
  <p style="margin:6px 0 0;color:#c9d4df">${CH.length} chapters covering the aircraft, every system, performance and limitations. Read the notes, learn the <b>key to keep</b> points, then pass each chapter check (${PASS*100}%). Progress is saved on this device and everything works offline once loaded.</p>
  <div class="stats"><div><b>${CH.length}</b>chapters</div><div><b>${CH.reduce((a,c)=>a+c.quiz.length,0)}</b>check questions</div><div><b>${d}</b>passed</div></div>
- <div class="btnRow"><a class="btn" href="#ch-${(CH.find(c=>!done(c.n))||CH[0]).n}">${d?"Continue":"Start"} →</a><a class="btn ghost" href="#exam">Final exam</a></div></div>`;
+ <div class="btnRow"><a class="btn" href="#ch-${(CH.find(c=>!done(c.n))||CH[0]).n}">${d?"Continue":"Start"} →</a><a class="btn ghost" href="#exam">Final exam</a><a class="btn ghost" href="#offline">⇣ Save offline</a></div></div>`;
  GROUPS.forEach(([g,ns])=>{h+=`<h3 style="margin:26px 0 0;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.8px">${g}</h3><div class="grid">`;
   ns.forEach(n=>{const c=byN(n);if(!c)return;const p=P[n];
    h+=`<a class="tile${done(n)?" done":""}" href="#ch-${n}"><span class="n">${String(n).padStart(2,"0")} · ${esc(c.ata)}</span><span class="t">${esc(c.t)}</span><span class="s">${p?(done(n)?"✓ Passed ":"Best ")+Math.round(p.best*100)+"%":"Not started"}</span></a>`});h+=`</div>`});
@@ -121,21 +123,73 @@ function about(){
  <div class="card"><h3>What it is</h3><p>A self-study companion for the Dash 8-Q400 type-rating ground course of Domestic Airlines: study notes, key points and a check for each chapter, plus a random final exam.</p></div>
  <div class="card"><h3>Sources</h3><p>The notes are original summaries written for training from the manufacturer's Q400 documentation (FCOM Vol 1 Chapter 12, AOM, AFM) and legacy Q400 computer-based training. No manual pages are reproduced.</p></div>
  <div class="card"><h3>Disclaimer</h3><p><b>For training only. Not for operational use.</b> Figures depend on aircraft modifications and manual revisions. In case of any difference, the current approved AFM, FCOM, AOM, QRH, MEL and company manuals always take precedence.</p></div>
- <div class="card"><h3>Install and offline use</h3><ul><li>iPhone/iPad: open in Safari → Share → Add to Home Screen.</li><li>Android/Chrome: menu → Install app.</li><li>Once the badge shows <b>✓ Offline ready</b>, everything works without a connection.</li><li>Your progress is stored only on this device.</li></ul><div class="btnRow"><button class="btn ghost" id="reset">Reset my progress</button></div></div>`+foot();
+ <div class="card"><h3>Install and offline use</h3><ul><li>iPhone/iPad: open in Safari → Share → Add to Home Screen.</li><li>Android/Chrome: menu → Install app.</li><li>Use <a href="#offline">Save offline</a>; once the badge shows <b>✓ Offline ready</b>, everything works without a connection.</li><li>Your progress is stored only on this device.</li></ul><div class="btnRow"><button class="btn ghost" id="reset">Reset my progress</button></div></div>`+foot();
  $("#reset").onclick=()=>{if(confirm("Reset all chapter progress on this device?")){P={};save();progress();buildNav();about()}};
 }
 function foot(){return `<footer>Q400 STATION · Domestic Airlines Training · For training only — refer to the approved AFM/FCOM.</footer>`}
 
+/* ---------- offline: status, save, install ---------- */
+const OFF={ready:false,files:0,total:(window.Q4FILES||[]).length,persist:null,version:null};
+let installEvt=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;if(location.hash==="#offline")offlinePage()});
+const standalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+async function checkCache(){
+ if(!("caches" in window))return paint();
+ try{const keys=(await caches.keys()).filter(k=>k.startsWith("q400-"));let n=0;
+  if(keys.length){const c=await caches.open(keys.sort().pop());OFF.version=keys.sort().pop();
+   for(const f of window.Q4FILES||[]){if(await c.match(f,{ignoreSearch:true}))n++}}
+  OFF.files=n;OFF.ready=n>=OFF.total&&OFF.total>0;
+  if(navigator.storage&&navigator.storage.persisted)OFF.persist=await navigator.storage.persisted();
+ }catch(e){}
+ paint();
+}
+function paint(){
+ const b=$("#offBadge"),on=navigator.onLine;
+ b.textContent=on?(OFF.ready?"✓ Offline ready":"⇣ Save offline"):(OFF.ready?"✈ Offline":"⚠ Offline");
+ b.className="badge "+(OFF.ready?"ok":"warn");
+ if(location.hash==="#offline")offlinePage();
+}
+async function saveOffline(btn){
+ btn.disabled=true;btn.textContent="Saving…";
+ try{
+  if(navigator.storage&&navigator.storage.persist)OFF.persist=await navigator.storage.persist();
+  const reg=await navigator.serviceWorker.ready;const ch=new MessageChannel();
+  const res=await new Promise(r=>{ch.port1.onmessage=e=>r(e.data);setTimeout(()=>r({ok:false}),30000);reg.active.postMessage({type:"precache"},[ch.port2])});
+  btn.textContent=res.ok?"Saved ✓":"Needs a connection — retry";
+ }catch(e){btn.textContent="Needs a connection — retry"}
+ btn.disabled=false;checkCache();
+}
+function offlinePage(){
+ const sw="serviceWorker" in navigator&&location.protocol!=="file:";
+ const row=(k,v,c)=>`<div class="stat"><span>${k}</span><b style="color:${c||"#fff"}">${v}</b></div>`;
+ let h=crumbs([["Home","home"],["Save offline"]])+`<h2>Save offline</h2><p style="color:var(--muted)">Save the whole course on this device once, while connected. After that it opens and works with no internet, including quizzes and the exam.</p>`;
+ h+=`<div class="card"><h3>Status on this device</h3>`+
+  row("Connection",navigator.onLine?"online":"offline")+
+  (sw?row("Course saved",OFF.ready?"yes — works offline":`not yet (${OFF.files}/${OFF.total} files)`,OFF.ready?"var(--green)":"var(--amber)"):row("Course saved","this copy runs from files on your computer — already offline","var(--green)"))+
+  row("Installed as an app",standalone()?"yes":"no")+
+  (sw?row("Storage protected",OFF.persist===true?"yes":OFF.persist===false?"best effort":"—"):"")+
+  `<div class="btnRow">${sw?`<button class="btn" id="saveBtn">${OFF.ready?"↻ Save again (update)":"⇣ Save offline now"}</button>`:""}${installEvt&&!standalone()?`<button class="btn ghost" id="instBtn">＋ Install app</button>`:""}</div></div>`;
+ h+=`<div class="card"><h3>Install on your phone or computer</h3><ul>
+  <li><b>iPhone / iPad</b> (Safari): tap <b>Share</b> → <b>Add to Home Screen</b>.${isIOS()?" ← this device":""}</li>
+  <li><b>Android</b> (Chrome): menu ⋮ → <b>Install app</b> (or Add to Home screen).</li>
+  <li><b>Windows / Mac</b> (Chrome or Edge): click the install icon in the address bar, or menu → <b>Install Q400 STATION</b>.</li>
+  <li>Then open the app once while online and wait for <b style="color:var(--green)">✓ Offline ready</b>.</li></ul></div>`;
+ h+=`<div class="card"><h3>Offline copy for a PC (no installation)</h3><p>Download the ZIP, unzip it, and double-click <b>index.html</b>. It runs from the files, with no internet. Progress is saved in that browser.</p><div class="btnRow"><a class="btn ghost" href="Q400-STATION-offline.zip" download>⇩ Download ZIP</a></div></div>`;
+ h+=foot();$("#main").innerHTML=h;
+ const sb=$("#saveBtn");if(sb)sb.onclick=()=>saveOffline(sb);
+ const ib=$("#instBtn");if(ib)ib.onclick=async()=>{installEvt.prompt();await installEvt.userChoice;installEvt=null;offlinePage()};
+}
 function offline(){
- const b=$("#offBadge");
- const set=()=>{if(!navigator.onLine){b.textContent="Offline";b.className="badge ok"}};
- window.addEventListener("online",()=>{b.textContent=b.dataset.ready?"✓ Offline ready":"Online";b.className="badge"+(b.dataset.ready?" ok":"")});
- window.addEventListener("offline",set);set();
+ window.addEventListener("online",paint);window.addEventListener("offline",paint);
  if("serviceWorker" in navigator&&location.protocol!=="file:"){
   navigator.serviceWorker.register("sw.js").then(reg=>{
-   navigator.serviceWorker.ready.then(()=>{b.dataset.ready=1;b.textContent="✓ Offline ready";b.className="badge ok"});
-   reg.addEventListener("updatefound",()=>{const w=reg.installing;w&&w.addEventListener("statechange",()=>{if(w.state==="installed"&&navigator.serviceWorker.controller){b.textContent="Update ↻";b.className="badge";b.style.cursor="pointer";b.onclick=()=>{w.postMessage({type:"skip"});location.reload()}}})});
-  }).catch(()=>{});
- }
+   navigator.serviceWorker.ready.then(()=>setTimeout(checkCache,500));
+   navigator.serviceWorker.addEventListener("controllerchange",()=>setTimeout(checkCache,500));
+   reg.addEventListener("updatefound",()=>{const w=reg.installing;w&&w.addEventListener("statechange",()=>{
+    if(w.state==="installed"&&navigator.serviceWorker.controller){const b=$("#offBadge");b.textContent="Update ↻";b.className="badge warn";b.onclick=e=>{e.preventDefault();w.postMessage({type:"skip"});setTimeout(()=>location.reload(),300)}}
+    if(w.state==="activated")checkCache()})});
+  }).catch(()=>paint());
+ }else{OFF.ready=location.protocol==="file:";paint()}
 }
 })();
