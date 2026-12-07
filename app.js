@@ -42,7 +42,7 @@ function buildNav(){
  <a class="navItem" href="#mel" data-r="mel"><span class="navNum">🛠</span><span>MEL<small>Find an item, check dispatch</small></span></a>
  <a class="navItem" href="#lib-afm" data-r="lib-afm"><span class="navNum">📘</span><span>AFM<small>Airplane Flight Manual</small></span></a>
  <a class="navItem" href="#lib-aom" data-r="lib-aom"><span class="navNum">📗</span><span>AOM<small>Aeroplane Operating Manual</small></span></a>
- <a class="navItem" href="#lib-melp" data-r="lib-melp"><span class="navNum">📙</span><span>MEL Procedures<small>(O) and (M) procedures</small></span></a>
+ <a class="navItem" href="#lib-melp" data-r="lib-melp"><span class="navNum">📙</span><span>MEL original pages<small>Full MEL Procedures text</small></span></a>
  ${un?"":`<a class="navItem" href="#unlock" data-r="unlock"><span class="navNum">🔑</span><span>Unlock manuals<small>Crew password, once</small></span></a>`}`;
  GROUPS.forEach(([g,ns])=>{h+=`<div class="navSec">${g}</div>`;ns.forEach(n=>{const c=byN(n);if(!c)return;
   h+=`<a class="navItem${done(n)?" done":""}" href="#ch-${n}" data-r="ch-${n}"><span class="navNum">${String(n).padStart(2,"0")}</span><span>${esc(c.t)}<small>${esc(c.ata)}</small></span></a>`})});
@@ -76,7 +76,7 @@ const NOTICE=`<div class="notice">Training material only — not for operational
 
 function home(){
  const d=CH.filter(c=>done(c.n)).length;
- let h=`<div class="quick top4"><a href="#mel" class="qa"><span>🛠</span><b>MEL</b><small>Find an item, check dispatch</small></a><a href="#lib-afm" class="qa"><span>📘</span><b>AFM</b><small>Airplane Flight Manual</small></a><a href="#lib-aom" class="qa"><span>📗</span><b>AOM</b><small>Operating Manual</small></a><a href="#lib-melp" class="qa"><span>📙</span><b>MEL Procedures</b><small>(O) and (M)</small></a></div>
+ let h=`<div class="quick top4"><a href="#mel" class="qa"><span>🛠</span><b>MEL</b><small>Find an item, check dispatch</small></a><a href="#lib-afm" class="qa"><span>📘</span><b>AFM</b><small>Airplane Flight Manual</small></a><a href="#lib-aom" class="qa"><span>📗</span><b>AOM</b><small>Operating Manual</small></a><a href="#lib" class="qa"><span>📚</span><b>Library</b><small>Search all manuals</small></a></div>
  ${window.Q4S&&!Q4S.has()?`<div class="notice" style="color:var(--text)">🔒 MEL, AFM and AOM open with the crew password (once per device). <a href="#unlock">Unlock now →</a></div>`:""}
  <div class="hero"><div class="ata">DASH 8-Q400 · TYPE RATING GROUND COURSE</div><h2>Q400 STATION</h2>
  <p style="margin:6px 0 0;color:#c9d4df">${CH.length} chapters covering the aircraft, every system, performance and limitations. Read the notes, learn the <b>key to keep</b> points, then pass each chapter check (${PASS*100}%). Progress is saved on this device and everything works offline once loaded.</p>

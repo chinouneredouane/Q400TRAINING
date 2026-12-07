@@ -1,6 +1,6 @@
 // Q400 STATION — offline service worker.
 // Bump VERSION whenever any app file changes so installed copies update.
-const VERSION = "q400-v4";
+const VERSION = "q400-v5";
 importScripts("files.js");
 const FILES = self.Q4FILES;
 

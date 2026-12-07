@@ -42,42 +42,58 @@ function wireUnlock(again){const f=$("#ulF");if(!f)return;const say=h=>{const m=
 function render(html,again){$("#main").innerHTML=html;wireUnlock(again);window.scrollTo(0,0)}
 const fmtText=lines=>`<pre class="page">${esc(lines.join("\n"))}</pre>`;
 /* ---------- MEL guide ---------- */
-const CATD={A:"As stated in remarks",B:"3 consecutive calendar days",C:"10 consecutive calendar days",D:"120 consecutive calendar days"};
+const CATD={A:"As stated in remarks",B:"3 calendar days",C:"10 calendar days",D:"120 calendar days"};
 const worst=c=>c.rows.map(r=>r.c).sort()[0];
 const flags=c=>{const f=new Set();c.rows.forEach(r=>r.f.forEach(x=>f.add(x)));return [...f].sort()};
-function badges(c){const f=flags(c);return `<span class="cat c${worst(c)}">Cat ${c.rows.map(r=>r.c).filter((v,i,a)=>a.indexOf(v)===i).sort().join("/")}</span>${f.includes("M")?'<span class="bdg m">(M)</span>':""}${f.includes("O")?'<span class="bdg o">(O)</span>':""}`}
-function itemRow(c,i){return `<a class="mItem" href="#mel-${c.a}-${i}"><span class="pl">${esc(c.s)}</span><span class="mt"><b>${esc(c.n)}</b>${c.rows.length>1?`<small>${c.rows.length} configurations</small>`:""}</span><span class="bd">${badges(c)}</span></a>`}
+/* dispatch verdict for one case */
+function conds(r){if(r.p.length)return r.p;const m=/provided(?: that)?:?\s*(.+)$/i.exec(r.t||"");return m&&m[1].length>3?[m[1].replace(/\.$/,"").replace(/^./,x=>x.toUpperCase())]:[]}
+function verdict(r){
+ if(conds(r).length)return {k:"if",t:"GO IF",d:"Dispatch allowed when every condition below is met"};
+ if(r.f.length)return {k:"act",t:"GO + ACTION",d:"Dispatch allowed after the "+(r.f.includes("M")&&r.f.includes("O")?"maintenance (M) and crew (O) actions":r.f.includes("M")?"maintenance (M) action":"crew (O) procedure")};
+ return {k:"go",t:"GO",d:"Dispatch allowed: may be inoperative, no extra condition"};
+}
+const vRank={go:0,act:1,if:2};
+function itemVerdict(c){return c.rows.map(verdict).sort((a,b)=>vRank[b.k]-vRank[a.k])[0]}
+function badges(c){const f=flags(c),v=itemVerdict(c);return `<span class="vd ${v.k}">${v.t}</span><span class="cat c${worst(c)}">Cat ${c.rows.map(r=>r.c).filter((v,i,a)=>a.indexOf(v)===i).sort().join("/")}</span>${f.includes("M")?'<span class="bdg m">(M)</span>':""}${f.includes("O")?'<span class="bdg o">(O)</span>':""}`}
+function itemRow(c,i){return `<a class="mItem" href="#mel-${c.a}-${i}"><span class="pl">${esc(c.s)}</span><span class="mt"><b>${esc(c.n)}</b>${c.rows.length>1?`<small>${c.rows.length} cases</small>`:(c.rows[0].t?`<small>${esc(c.rows[0].t)}</small>`:"")}</span><span class="bd">${badges(c)}</span></a>`}
+const LEGEND=`<div class="legendRow"><span class="vd go">GO</span> no condition <span class="vd act">GO + ACTION</span> (M) and/or (O) needed <span class="vd if">GO IF</span> conditions to meet · <span class="cat cA">A</span> per remarks <span class="cat cB">B</span> 3 days <span class="cat cC">C</span> 10 days <span class="cat cD">D</span> 120 days · <span class="bdg m">(M)</span> maintenance <span class="bdg o">(O)</span> crew</div>`;
 function melHome(){
- if(!PACK.data)return render(crumbs([["MEL guide"]])+`<h2>MEL guide</h2>`+locked("The MEL guide"),melHome);
+ if(!PACK.data)return render(crumbs([["MEL"]])+`<h2>🛠 MEL guide</h2>`+locked("The MEL guide"),melHome);
  const cards=mel(),A=PACK.data.ata;const atas=Object.keys(A).sort();
- render(crumbs([["MEL guide"]])+`<div class="ata">MINIMUM EQUIPMENT LIST · DASH 8-Q400</div><h2>MEL guide</h2>
- <p class="lead">1 · Pick the ATA chapter &nbsp; 2 · Pick the item &nbsp; 3 · Read the category, (M)/(O) and tick the dispatch conditions.</p>
+ render(crumbs([["MEL"]])+`<div class="ata">MINIMUM EQUIPMENT LIST · DASH 8-Q400</div><h2>🛠 MEL guide</h2>
+ <p class="lead">1 · Pick the ATA chapter or search &nbsp; 2 · Pick the item &nbsp; 3 · Read GO / GO IF, the category, (M)/(O), and tick the conditions.</p>
  <input class="search big" id="mmQ" placeholder="Search an item: pack, yaw damper, 30-60, anti-skid…" autocomplete="off"><div id="mmRes"></div>
- <div class="legendRow"><span class="cat cA">A</span> as stated in remarks <span class="cat cB">B</span> 3 days <span class="cat cC">C</span> 10 days <span class="cat cD">D</span> 120 days · <span class="bdg m">(M)</span> maintenance procedure · <span class="bdg o">(O)</span> crew procedure</div>
+ ${LEGEND}
+ <div class="nogo">⛔ <b>Not listed in the MEL = NO GO.</b> Equipment that is not in the MEL must be operative for dispatch.</div>
  <h3 class="qh">Choose the ATA chapter</h3>
  <div class="ataGrid">${atas.map(a=>{const n=cards.filter(c=>c.a===a).length;return `<a class="ataBtn" href="#mel-${a}"><b>${a}</b><span>${esc(A[a])}</span><small>${n} items</small></a>`}).join("")}</div>
- <p class="src">Source: De Havilland Q400 MEL Procedures (DOT). Your operator's approved MEL governs dispatch.</p>`);
+ <p class="src">Source: De Havilland Q400 MEL Procedures (DOT). Training use: your operator's approved MEL governs dispatch.</p>`);
  const q=$("#mmQ");q.oninput=()=>{const v=q.value.trim().toLowerCase();if(v.length<2){$("#mmRes").innerHTML="";return}
   const res=cards.map((c,i)=>[c,i]).filter(([c])=>c.s.includes(v)||c.n.toLowerCase().includes(v)||c.rows.some(r=>(r.v+" "+r.t).toLowerCase().includes(v))).slice(0,40);
-  $("#mmRes").innerHTML=`<div class="results">${res.map(([c,i])=>itemRow(c,i)).join("")||'<div class="more">No item found.</div>'}</div>`};
- q.focus();
+  $("#mmRes").innerHTML=`<div class="results">${res.map(([c,i])=>itemRow(c,i)).join("")||'<div class="more">No item found. Not in the MEL = NO GO.</div>'}</div>`};
 }
 function melAta(a){
  if(!PACK.data)return melHome();
  const A=PACK.data.ata;if(!A[a])return melHome();
  const cards=mel(),list=cards.map((c,i)=>[c,i]).filter(([c])=>c.a===a);
  const atas=Object.keys(A).sort(),k=atas.indexOf(a),prev=atas[k-1],next=atas[k+1];
- render(crumbs([["MEL guide","mel"],["ATA "+a]])+`<div class="ata">MEL · ATA ${a}</div><h2>${esc(A[a])}</h2>
- <details class="sec"><summary>📋 Quick table: all ATA ${a} items <small class="cnt">${list.length}</small></summary><div class="secBody" style="overflow-x:auto"><table class="qt"><tr><th>Item</th><th>Cat</th><th>Inst</th><th>Req</th><th>Proc.</th></tr>${list.map(([c,i])=>c.rows.map((r,j)=>`<tr onclick="location.hash='mel-${a}-${i}'"><td>${j?"":`<span class="pl">${esc(c.s)}</span> ${esc(c.n)}`}${r.v?`<br><small>${esc(r.v.slice(0,70))}</small>`:""}</td><td><span class="cat c${r.c}">${r.c}</span></td><td class="v">${esc(r.i)}</td><td class="v">${esc(r.q)}</td><td>${r.f.map(x=>`<span class="bdg ${x.toLowerCase()}">(${x})</span>`).join("")}</td></tr>`).join("")).join("")}</table></div></details>
+ const cnt={go:0,act:0,if:0};list.forEach(([c])=>cnt[itemVerdict(c).k]++);
+ render(crumbs([["MEL","mel"],["ATA "+a]])+`<div class="ata">MEL · ATA ${a} · DASH 8-Q400</div><h2>${esc(A[a])}</h2>
+ <div class="sumRow"><span><b>${list.length}</b> items</span><span class="vd go">GO ${cnt.go}</span><span class="vd act">GO + ACTION ${cnt.act}</span><span class="vd if">GO IF ${cnt.if}</span></div>
+ <details class="sec"><summary>📋 Quick table: all ATA ${a} items at a glance <small class="cnt">${list.length}</small></summary><div class="secBody" style="overflow-x:auto"><table class="qt"><tr><th>Item</th><th>Dispatch</th><th>Cat</th><th>Inst</th><th>Req</th><th>Proc.</th></tr>${list.map(([c,i])=>c.rows.map((r,j)=>{const v=verdict(r);return `<tr onclick="location.hash='mel-${a}-${i}'"><td>${j?"":`<span class="pl">${esc(c.s)}</span> ${esc(c.n)}`}${r.v?`<br><small>${esc(r.v.slice(0,70))}</small>`:""}</td><td><span class="vd ${v.k}">${v.t}</span></td><td><span class="cat c${r.c}">${r.c}</span></td><td class="v">${esc(r.i)}</td><td class="v">${esc(r.q)}</td><td>${r.f.map(x=>`<span class="bdg ${x.toLowerCase()}">(${x})</span>`).join("")}</td></tr>`}).join("")).join("")}</table></div></details>
  <input class="search" id="ataQ" placeholder="Filter ATA ${a} items…">
+ ${LEGEND}
  <div class="results" id="ataList">${list.map(([c,i])=>itemRow(c,i)).join("")}</div>
  <div class="pager">${prev?`<a class="btn ghost" href="#mel-${prev}">← ATA ${prev}</a>`:'<a class="btn ghost" href="#mel">← MEL guide</a>'}${next?`<a class="btn" href="#mel-${next}">ATA ${next} →</a>`:""}</div>`);
  const f=$("#ataQ");f.oninput=()=>{const v=f.value.toLowerCase();$("#ataList").querySelectorAll(".mItem").forEach(d=>d.style.display=d.textContent.toLowerCase().includes(v)?"":"none")};
 }
-function procBlock(title,lines,cls,open){
+/* the crew (O) procedure as short readable text, not the page layout */
+function crewText(lines){
  if(!lines||!lines.length)return "";
- const none=lines.length===1&&/^none required/i.test(lines[0].trim());
- return `<details class="sec ${cls}" ${open&&!none?"open":""}><summary>${title}${none?' <small class="cnt">none required</small>':""}</summary><div class="secBody">${none?"<p>None required.</p>":fmtText(lines)}</div></details>`;
+ const t=lines.map(l=>l.trim()).filter(Boolean);
+ if(t.length===1&&/^none required/i.test(t[0]))return "";
+ const out=[];t.forEach(l=>{if(/^(Case \d|NOTE|CAUTION|WARNING)/i.test(l)||/^\d+\.\s/.test(l)||/^[a-h]\)\s/.test(l)||!out.length)out.push(l);else out[out.length-1]+=" "+l});
+ return out.map(l=>/^Case \d/i.test(l)?`<b class="case">${esc(l)}</b>`:`<p>${esc(l)}</p>`).join("");
 }
 function melItem(a,i){
  if(!PACK.data)return melHome();
@@ -86,20 +102,22 @@ function melItem(a,i){
  const mp=manual("melp");let link="";
  if(mp){mp.chapters.forEach((ch,ci)=>ch.pages.forEach((p,pi)=>{if(!link&&p.pi===c.pi)link=`#lib-melp-${ci}-${pi}`}))}
  const key="mel-"+c.s;const st=CK[key]||{};
- const rowsHtml=c.rows.map((r,j)=>`<div class="mRow">
-  ${r.v?`<div class="variant">${esc(r.v)}</div>`:(c.rows.length>1?`<div class="variant">Case ${j+1}</div>`:"")}
-  <div class="mGrid"><div class="mBox cat c${r.c}"><small>Repair category</small><b>${r.c}</b><span>${CATD[r.c]}</span></div><div class="mBox"><small>Installed</small><b>${esc(r.i)}</b></div><div class="mBox"><small>Required for dispatch</small><b>${esc(r.q)}</b></div></div>
-  <div class="mFlags"><div class="flag ${r.f.includes("M")?"on m":""}"><b>(M)</b> ${r.f.includes("M")?"Maintenance procedure required before dispatch":"No maintenance procedure"}</div><div class="flag ${r.f.includes("O")?"on o":""}"><b>(O)</b> ${r.f.includes("O")?"Crew operating procedure required: brief and apply it":"No crew operating procedure"}</div></div>
+ const crew=crewText(c.op);
+ const rowsHtml=c.rows.map((r,j)=>{const v=verdict(r);return `<div class="mRow">
+  ${c.rows.length>1?`<div class="caseH">Case ${j+1}${r.v?` · ${esc(r.v)}`:""}</div>`:(r.v?`<p class="variant">${esc(r.v)}</p>`:"")}
+  <div class="verdict ${v.k}"><b>${v.t}</b><span>${v.d}</span></div>
+  <div class="mGrid"><div class="mBox catbox c${r.c}"><small>Repair category</small><b>${r.c}</b><span>${CATD[r.c]}</span></div><div class="mBox"><small>Installed</small><b>${esc(r.i)}</b></div><div class="mBox"><small>Required for dispatch</small><b>${esc(r.q)}</b></div></div>
+  <div class="flag ${r.f.includes("M")?"on m":"off"}"><b>(M)</b> ${r.f.includes("M")?"Maintenance action required before dispatch (deactivate / placard / verify)":"No maintenance action"}</div>
+  <div class="flag ${r.f.includes("O")?"on o":"off"}"><b>(O)</b> ${r.f.includes("O")?"Crew operational procedure required: brief and apply it":"No crew procedure"}</div>
   ${r.t?`<div class="info">${esc(r.t)}</div>`:""}
-  ${r.p.length?`<div class="steps">${r.p.map((p,k)=>{const id=j+"-"+k;return `<button class="step ${st[id]?"done":""}" data-k="${id}"><span class="num">${st[id]?"✓":String.fromCharCode(97+k)}</span><div class="body">${esc(p)}</div></button>`}).join("")}</div><div class="result" data-row="${j}" data-n="${r.p.length}">✓ All conditions met for this case: relief applies (confirm with your MEL)</div>`:""}
- </div>`).join("");
- render(crumbs([["MEL guide","mel"],["ATA "+a,"mel-"+a],[c.s]])+`<div class="ata">MEL ${esc(c.s)} · ${esc(A[a]||"")}</div><h2>${esc(c.n)}</h2>${rowsHtml}
- ${c.no&&c.no.length?`<div class="tip">${esc(c.no.join(" ").replace(/\s+/g," "))}</div>`:""}
+  ${conds(r).length?`<h3 class="qh2">✔ Dispatch conditions: tick each one</h3><div class="steps">${conds(r).map((p,k)=>{const id=j+"-"+k;return `<button class="step ${st[id]?"done":""}" data-k="${id}"><span class="num">${st[id]?"✓":String.fromCharCode(97+k)}</span><div class="body">${esc(p)}</div></button>`}).join("")}</div><div class="result" data-row="${j}" data-n="${conds(r).length}">✓ All conditions met: GO (confirm with your approved MEL)</div>`:""}
+ </div>`}).join("");
+ render(crumbs([["MEL","mel"],["ATA "+a,"mel-"+a],[c.s]])+`<div class="ata">MEL ${esc(c.s)} · ${esc(A[a]||"")}</div><h2>${esc(c.n)}</h2>${rowsHtml}
+ ${crew&&flags(c).includes("O")?`<div class="crewBox"><div class="cbh">✈ What the crew does (O)</div>${crew}</div>`:""}
  ${c.pl?`<div class="placard"><small>PLACARD</small>${esc(c.pl)}</div>`:""}
- ${procBlock("✈ (O) Operating procedure",c.op,"op",true)}
- ${procBlock("🔧 (M) Maintenance procedure",c.mp,"mp",false)}
+ ${c.no&&c.no.length?`<div class="tip"><b>Note</b> ${esc(c.no.join(" ").replace(/\s+/g," ").replace(/^NOTE:?\s*/i,""))}</div>`:""}
  <div class="pager">${prev?`<a class="btn ghost" href="#mel-${a}-${prev[1]}">← ${esc(prev[0].s)}</a>`:`<a class="btn ghost" href="#mel-${a}">← ATA ${a}</a>`}${link?`<a class="btn ghost" href="${link}">📄 MEL page ${esc(c.pg)}</a>`:""}${next?`<a class="btn" href="#mel-${a}-${next[1]}">${esc(next[0].s)} →</a>`:""}</div>
- <p class="src">Source: De Havilland Q400 MEL Procedures. Training use; your operator's approved MEL governs dispatch.</p>`);
+ <p class="src">Source: De Havilland Q400 MEL Procedures. The (M) maintenance procedure and full text are on the MEL page. Your operator's approved MEL governs dispatch.</p>`);
  const upd=()=>{const s2=CK[key]||{};document.querySelectorAll(".result[data-row]").forEach(el=>{const j=el.dataset.row,n=+el.dataset.n;let d=0;for(let k=0;k<n;k++)if(s2[j+"-"+k])d++;el.className="result"+(d===n?" show":"")})};
  document.querySelectorAll(".step").forEach(b=>b.onclick=()=>{const k=b.dataset.k;CK[key]=CK[key]||{};CK[key][k]=!CK[key][k];saveCK();b.classList.toggle("done",CK[key][k]);b.querySelector(".num").textContent=CK[key][k]?"✓":String.fromCharCode(97+ +k.split("-")[1]);upd()});
  upd();
