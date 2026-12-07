@@ -182,8 +182,8 @@ function wireSearch(inp,out,only){
   out.querySelectorAll("a[data-hl]").forEach(a=>a.onclick=()=>{pendingHL=a.dataset.hl})},250)};
 }
 function unlockPage(){
- const old=PACK.data&&(!PACK.data.qrh||!PACK.data.sysimg);
- render(crumbs([["Unlock manuals"]])+`<h2>Unlock the manuals</h2>${old?`<div class="lockBox"><div class="bigIcon">⬆️</div><h3>Update available</h3><p>The QRH and the system diagrams were added. Enter the crew password once more to update the manuals on this device.</p>${unlockForm()}</div>`:PACK.data?`<div class="card"><h3>✓ Manuals unlocked on this device</h3><p>QRH, MEL guide, AFM, AOM, MEL Procedures and system diagrams work offline.</p><div class="btnRow"><a class="btn" href="#qrh">QRH</a><a class="btn ghost" href="#mel">MEL guide</a><a class="btn ghost" href="#lib">Library</a></div></div>`:locked("The AFM, AOM and MEL")}`,unlockPage);
+ const old=PACK.data&&(!PACK.data.qrh||!PACK.data.sysimg||!PACK.data.wb);
+ render(crumbs([["Unlock manuals"]])+`<h2>Unlock the manuals</h2>${old?`<div class="lockBox"><div class="bigIcon">⬆️</div><h3>Update available</h3><p>The QRH, system diagrams and loadsheet trainer were added. Enter the crew password once more to update the manuals on this device.</p>${unlockForm()}</div>`:PACK.data?`<div class="card"><h3>✓ Manuals unlocked on this device</h3><p>QRH, MEL guide, AFM, AOM, MEL Procedures and system diagrams work offline.</p><div class="btnRow"><a class="btn" href="#qrh">QRH</a><a class="btn ghost" href="#mel">MEL guide</a><a class="btn ghost" href="#lib">Library</a></div></div>`:locked("The AFM, AOM and MEL")}`,unlockPage);
 }
 /* ---------- QRH ---------- */
 const QUICK=["ENGINE FAILURE/FIRE/SHUTDOWN","ENGINE FIRE (On Ground)","EVACUATION","RAPID DEPRESSURIZATION","\"SMOKE\"","SMOKE or FUMES REMOVAL","PROPELLER OVERSPEED","ROLL CONTROL JAM","PITCH CONTROL JAM","ENGINE AIRSTART","LOSS OF GENERATED POWER","EMERGENCY LANDING","FORCED LANDING","ALTERNATE LANDING GEAR EXTENSION"];
@@ -300,6 +300,134 @@ function chapterExtras(n,secs){
  return h;
 }
 function qrhFind(term){if(!qrh())return[];const v=term.toLowerCase();return qrh().nnc.filter(c=>c.title.toLowerCase().includes(v)).slice(0,12)}
+/* ---------- LOADSHEET TRAINER ---------- */
+const WB=()=>PACK.data&&PACK.data.wb;
+let LS;try{LS=JSON.parse(localStorage.getItem("q4ls")||"null")}catch(e){LS=null}
+const LS0=()=>({reg:0,flt:"",date:"",from:"",to:"",obs:false,pax:{},bag:{},ward:0,tof:"",trip:"",taxi:"",fiT:"",fiL:"",rtow:"",rlw:"",check:false,mine:{}});
+if(!LS)LS=LS0();
+const saveLS=()=>{try{localStorage.setItem("q4ls",JSON.stringify(LS))}catch(e){}};
+const num=v=>{const n=parseFloat(String(v).replace(",","."));return isFinite(n)?n:0};
+function look(t,w){if(!w)return 0;if(w<0)return NaN;let p=[0,0];for(const r of t){if(w===r[0])return r[1];if(w<r[0])return +(p[1]+(r[1]-p[1])*(w-p[0])/(r[0]-p[0])).toFixed(2);p=r}return NaN}
+function macOf(W,I){const f=WB().formula;const arm=f.ref+(I-f.K)*f.C/W;return (arm-f.lemac)/f.mac*100}
+function fwdLim(W){const a=WB().cg.fwd;for(let i=1;i<a.length;i++)if(W<=a[i][0])return a[i-1][1]+(a[i][1]-a[i-1][1])*(W-a[i-1][0])/(a[i][0]-a[i-1][0]);return a[a.length-1][1]}
+function lsCalc(){
+ const wb=WB(),ac=wb.fleet[LS.reg]||wb.fleet[0],R={err:[],warn:[]};
+ R.dow=ac.dow+(LS.obs?wb.observer.kg:0);R.doi=ac.doi+(LS.obs?wb.observer.idx:0);
+ let paxN=0,paxI=0;wb.pax.forEach(z=>{const n=Math.round(num(LS.pax[z.z]));if(n>z.max)R.err.push(`Cabin zone ${z.z}: ${n} passengers, maximum ${z.max}`);paxN+=n;if(n>0)paxI+=n<=z.max?z.idx[n-1]:NaN});
+ let bagW=0,bagI=0;wb.bag.forEach(b=>{const w=num(LS.bag[b.z]);if(w>b.max)R.err.push(`Baggage zone ${b.z}: ${w} kg, maximum ${b.max} kg`);bagW+=w;bagI+=look(b.t,w)});
+ if(num(LS.bag["6"])+num(LS.bag["7"])>1724)R.err.push("Aft baggage: compt 1 + compt 2 above 1724 kg");
+ if(num(LS.bag["6"])>175&&num(LS.bag["6"])<225)R.warn.push("Zone 6 uses the manual value 6.3 at 200 kg (the rest of the table suggests about 6.8): check it in your trim sheet.");
+ const wd=num(LS.ward);if(wd>wb.wardrobe.max)R.err.push(`Wardrobe: ${wd} kg, maximum ${wb.wardrobe.max} kg`);
+ R.paxN=paxN;R.paxW=paxN*wb.paxKg;R.bagW=bagW;R.wardW=wd;
+ R.epld=R.paxW+bagW+wd;R.loadI=paxI+bagI+look(wb.wardrobe.t,wd);
+ R.ezfw=R.dow+R.epld;R.zfi=R.doi+R.loadI;
+ R.tof=num(LS.tof);R.trip=num(LS.trip);R.taxi=num(LS.taxi);
+ R.etow=R.ezfw+R.tof;R.elaw=R.etow-R.trip;R.ramp=R.etow+R.taxi;
+ if(R.trip>R.tof)R.err.push("Trip fuel is more than take-off fuel");
+ const L=wb.limits;R.mtow=Math.min(L.MTOW,num(LS.rtow)||L.MTOW);R.mlw=Math.min(L.MLW,num(LS.rlw)||L.MLW);R.mzfw=L.MZFW;
+ const a=[["Z",R.mzfw-R.dow],["T",R.mtow-R.dow-R.tof],["L",R.mlw-R.dow-(R.tof-R.trip)]];a.sort((x,y)=>x[1]-y[1]);
+ R.allowed=a[0][1];R.limBy=a[0][0];R.under=R.allowed-R.epld;
+ R.zmac=macOf(R.ezfw,R.zfi);
+ R.hasFI=LS.fiT!==""&&LS.fiL!=="";
+ if(R.hasFI){R.toi=R.zfi+num(LS.fiT);R.lai=R.zfi+num(LS.fiL);R.tmac=macOf(R.etow,R.toi);R.lmac=macOf(R.elaw,R.lai)}
+ const chk=(n,W,m)=>{if(!isFinite(m))return;const f=fwdLim(W);if(m<f-1e-9)R.err.push(`${n} CG ${m.toFixed(1)} % MAC is forward of the limit (${f.toFixed(1)} %)`);if(m>wb.cg.aft)R.err.push(`${n} CG ${m.toFixed(1)} % MAC is aft of the limit (${wb.cg.aft} %)`)};
+ if(R.ezfw>R.mzfw)R.err.push(`EZFW ${Math.round(R.ezfw)} kg above MZFW ${R.mzfw} kg`);
+ if(R.etow>R.mtow)R.err.push(`ETOW ${Math.round(R.etow)} kg above the limit ${R.mtow} kg`);
+ if(R.elaw>R.mlw)R.err.push(`ELAW ${Math.round(R.elaw)} kg above the limit ${R.mlw} kg`);
+ if(R.ramp>L.MRW)R.err.push(`Ramp weight ${Math.round(R.ramp)} kg above MRW ${L.MRW} kg`);
+ if(R.paxN)chk("ZFW",R.ezfw,R.zmac);if(R.hasFI){chk("TOW",R.etow,R.tmac);chk("LAW",R.elaw,R.lmac)}
+ if([R.loadI,R.zfi].some(x=>!isFinite(x)))R.err.push("A load is outside the index tables");
+ R.ac=ac;return R}
+const f0=n=>isFinite(n)?Math.round(n).toLocaleString("en-US").replace(/,/g," "):"—";
+const f1=n=>isFinite(n)?n.toFixed(1):"—",f2=n=>isFinite(n)?n.toFixed(2):"—";
+function lsChart(R){
+ const W0=14000,W1=30000,M0=10,M1=40,w=320,h=300,x=m=>30+(m-M0)/(M1-M0)*(w-40),y=W=>h-25-(W-W0)/(W1-W0)*(h-40);
+ const wb=WB();const fw=wb.cg.fwd.slice(1);const top=wb.limits.MTOW;
+ const env=[[fw[0][1],W0],...fw.map(p=>[p[1],p[0]]),[wb.cg.aft,top],[wb.cg.aft,W0]];
+ const g=[];for(let m=10;m<=40;m+=5)g.push(`<line x1="${x(m)}" y1="${y(W0)}" x2="${x(m)}" y2="${y(W1)}" class="gl"/><text x="${x(m)}" y="${h-8}" class="tx" text-anchor="middle">${m}</text>`);
+ for(let W=16000;W<=30000;W+=2000)g.push(`<line x1="${x(M0)}" y1="${y(W)}" x2="${x(M1)}" y2="${y(W)}" class="gl"/><text x="26" y="${y(W)+3}" class="tx" text-anchor="end">${W/1000}</text>`);
+ const lim=[["MZFW",wb.limits.MZFW],["MLW",wb.limits.MLW]].map(([n,W])=>`<line x1="${x(fwdLim(W))}" y1="${y(W)}" x2="${x(wb.cg.aft)}" y2="${y(W)}" class="lim"/><text x="${x(wb.cg.aft)-3}" y="${y(W)-3}" class="tx" text-anchor="end">${n}</text>`).join("");
+ const pts=[["ZFW",R.ezfw,R.zmac,"#4cc2ff"],["TOW",R.etow,R.tmac,"#3ddc84"],["LAW",R.elaw,R.lmac,"#ffb340"]].filter(p=>isFinite(p[2])&&isFinite(p[1])&&p[1]>0);
+ return `<svg viewBox="0 0 ${w} ${h}" class="cgChart" role="img" aria-label="Centre of gravity envelope">${g.join("")}<polygon points="${env.map(p=>x(p[0])+","+y(p[1])).join(" ")}" class="env"/>${lim}
+ <text x="${x(25)}" y="${y(W1)+12}" class="tx" text-anchor="middle">% MAC</text><text x="6" y="${y(W1)+4}" class="tx">t</text>
+ ${pts.map(p=>`<circle cx="${x(p[2])}" cy="${y(p[1])}" r="5" fill="${p[3]}"/><text x="${x(p[2])+8}" y="${y(p[1])+4}" class="tx" style="fill:${p[3]};font-weight:700">${p[0]}</text>`).join("")}</svg>`}
+function lsPage(){
+ if(!PACK.data){render(crumbs([["Loadsheet"]])+`<h2>Loadsheet trainer</h2>`+locked("The loadsheet trainer"));return}
+ if(!WB()){render(crumbs([["Loadsheet"]])+`<h2>Loadsheet trainer</h2><div class="lockBox"><div class="bigIcon">⬆️</div><h3>New: loadsheet trainer</h3><p>Enter the crew password once more to update the manuals on this device.</p>${unlockForm()}</div>`);return}
+ const wb=WB();
+ const inp=(id,v,ph,extra="")=>`<input class="lsIn" data-k="${id}" value="${esc(v)}" placeholder="${esc(ph||"")}" ${extra}>`;
+ render(crumbs([["Loadsheet"]])+`<div class="ata">LOADSHEET · TRAINING ONLY · ${esc(wb.src)}</div><h2>Loadsheet trainer</h2>
+ <div class="qtabs"><a href="#ls" class="on">Loadsheet</a><a href="#ls-tables">Index tables</a></div>
+ <div class="ofp" id="ofpHead">
+  <div class="ofpTop"><b>DOMESTIC AIRLINES</b><span>LOADSHEET / OFP PAGE 1</span><i>TRAINING ONLY</i></div>
+  <div class="ofpGrid">
+   <label>FLT ${inp("flt",LS.flt,"DAH1234")}</label><label>DATE ${inp("date",LS.date,"07DEC")}</label>
+   <label>FROM ${inp("from",LS.from,"DAAG")}</label><label>TO ${inp("to",LS.to,"DAOO")}</label>
+   <label>A/C <select class="lsIn" data-k="reg">${wb.fleet.map((f,i)=>`<option value="${i}" ${+LS.reg===i?"selected":""}>${esc(f.reg)}</option>`).join("")}</select></label>
+   <label>VERSION <span class="ro">DH8D · 74 Y</span></label>
+   <label>CREW <span class="ro">2/2</span></label>
+   <label class="chkL"><input type="checkbox" class="lsIn" data-k="obs" ${LS.obs?"checked":""}> OBSERVER (${wb.observer.kg} kg)</label>
+  </div></div>
+ <h3 class="qh">Passengers by cabin zone <small>${wb.paxKg} kg each · 74 seats</small></h3>
+ <div class="zones">${wb.pax.map(z=>`<label class="zone"><span>Zone ${esc(z.z)}</span>${inp("pax."+z.z,LS.pax[z.z]||"","0",`inputmode="numeric" type="number" min="0" max="${z.max}"`)}<small>max ${z.max}</small></label>`).join("")}</div>
+ <h3 class="qh">Baggage and cargo <small>kg</small></h3>
+ <div class="zones">${wb.bag.map(b=>`<label class="zone wide"><span>Zone ${esc(b.z)} · ${esc(b.name)}</span>${inp("bag."+b.z,LS.bag[b.z]||"","0",`inputmode="numeric" type="number" min="0" max="${b.max}"`)}<small>max ${b.max}</small></label>`).join("")}
+  <label class="zone wide"><span>Wardrobe</span>${inp("ward",LS.ward||"","0",'inputmode="numeric" type="number" min="0" max="72"')}<small>max ${wb.wardrobe.max}</small></label></div>
+ <div class="tip">${esc(wb.bagRule)}.</div>
+ <h3 class="qh">Fuel <small>kg — from your OFP</small></h3>
+ <div class="zones">
+  <label class="zone wide"><span>TOF (take-off fuel)</span>${inp("tof",LS.tof,"3000",'inputmode="numeric" type="number" min="0"')}</label>
+  <label class="zone wide"><span>TRIP FUEL</span>${inp("trip",LS.trip,"1200",'inputmode="numeric" type="number" min="0"')}</label>
+  <label class="zone wide"><span>Taxi fuel</span>${inp("taxi",LS.taxi,"90",'inputmode="numeric" type="number" min="0"')}</label>
+  <label class="zone wide"><span>Fuel index at TOF</span>${inp("fiT",LS.fiT,"from trim sheet",'inputmode="decimal"')}</label>
+  <label class="zone wide"><span>Fuel index at landing fuel</span>${inp("fiL",LS.fiL,"from trim sheet",'inputmode="decimal"')}</label>
+  <label class="zone wide"><span>RTOW (performance) <small>optional</small></span>${inp("rtow",LS.rtow,String(wb.limits.MTOW),'inputmode="numeric" type="number"')}</label>
+  <label class="zone wide"><span>RLW (performance) <small>optional</small></span>${inp("rlw",LS.rlw,String(wb.limits.MLW),'inputmode="numeric" type="number"')}</label>
+ </div>
+ <div class="tip">The fuel index table is not in MANEX B: type the fuel index from your trim sheet. ETOW and ELAW are calculated without it; their CG needs it.</div>
+ <label class="chkL modeL"><input type="checkbox" class="lsIn" data-k="check" ${LS.check?"checked":""}> <b>Check mode</b>: hide the answers, I type my own figures and press CHECK</label>
+ <div id="lsOut"></div>
+ <div class="btnRow"><button class="btn ghost" id="lsPrint">🖨 Print</button><button class="btn ghost" id="lsReset">Reset</button><a class="btn ghost" href="#ls-tables">Index tables</a></div>
+ <p class="src">Training aid built from ${esc(wb.src)}. Uses the certified CG limits; the operational envelope on the company trim sheet is tighter. Never use for dispatch.</p>`);
+ document.querySelectorAll(".lsIn").forEach(e=>{const h=()=>{const k=e.dataset.k,v=e.type==="checkbox"?e.checked:e.value;if(k.includes(".")){const[a,b]=k.split(".");LS[a][b]=v}else LS[k]=v;saveLS();lsOut()};e.oninput=h;e.onchange=h});
+ $("#lsReset").onclick=()=>{LS=LS0();saveLS();lsPage()};$("#lsPrint").onclick=()=>window.print();
+ lsOut();
+}
+let lsShown=false;
+function lsOut(){
+ const R=lsCalc(),hide=LS.check&&!lsShown,M=LS.mine||(LS.mine={});
+ const rows=[["BASIC WEIGHT (DOW)","dow",R.dow,R.doi,macOf(R.dow,R.doi),null],["EPLD","epld",R.epld,R.loadI,null,null],["EZFW","ezfw",R.ezfw,R.zfi,R.zmac,R.mzfw],["TOF","tof",R.tof,R.hasFI?num(LS.fiT):NaN,null,null],["ETOW","etow",R.etow,R.toi,R.tmac,R.mtow],["TRIP FUEL","trip",R.trip,null,null,null],["ELAW","elaw",R.elaw,R.lai,R.lmac,R.mlw]];
+ const ask=new Set(["epld","ezfw","etow","elaw"]);
+ const cell=(k,v,fmt,tol)=>{if(!hide||!ask.has(k))return fmt(v);return `<input class="mine" data-m="${k}" value="${esc(M[k]||"")}" placeholder="?" inputmode="decimal">`};
+ const ok=(k,v,tol)=>{if(!LS.check||!lsShown||!ask.has(k)||M[k]===undefined||M[k]==="")return"";return Math.abs(num(M[k])-v)<=tol?'<span class="okm">✓</span>':`<span class="bad">✗ ${esc(M[k])}</span>`};
+ $("#lsOut").innerHTML=`<div class="ofp sheet">
+ <div class="ofpTop"><b>${esc(LS.flt||"FLT ----")}</b><span>${esc((LS.from||"----")+" – "+(LS.to||"----"))}</span><span>${esc(R.ac.reg)} · ${esc(LS.date||"")}</span></div>
+ <div class="ofpTW"><table class="ofpT"><tr><th></th><th>WEIGHT kg</th><th>INDEX</th><th>% MAC</th><th class="mx">MAX</th><th>MARGIN</th></tr>
+ ${rows.map(([n,k,w,i,m,mx])=>`<tr class="${["ezfw","etow","elaw"].includes(k)?"tot":""}"><td>${n}</td><td>${cell(k,w,f0)}${ok(k,w,1)}</td><td>${hide&&ask.has(k)?"":i==null?"":f2(i)}</td><td>${hide&&ask.has(k)?"":m==null?"":f1(m)}</td><td class="mx">${mx?f0(mx):""}</td><td>${mx&&!(hide&&ask.has(k))?`<b class="${mx-w<0?"bad":"okm"}">${f0(mx-w)}</b>`:""}</td></tr>`).join("")}
+ </table></div>
+ <div class="ofpLine">PAX ${R.paxN} × ${WB().paxKg} = ${f0(R.paxW)} · BAG 5/6/7 ${f0(num(LS.bag["5"]))}/${f0(num(LS.bag["6"]))}/${f0(num(LS.bag["7"]))} · WARD ${f0(R.wardW)}${LS.obs?" · OBS 1":""}</div>
+ ${hide?"":`<div class="ofpLine">ALLOWED TRAFFIC LOAD ${f0(R.allowed)} · LIMITED BY <b>${R.limBy==="Z"?"ZFW":R.limBy==="T"?"TOW":"LAW"}</b> · UNDERLOAD ${R.under<0?'<b class="bad">':"<b>"}${f0(R.under)}</b> · RAMP ${f0(R.ramp)}</div>`}
+ </div>
+ ${LS.check?`<div class="btnRow"><button class="btn" id="lsCheck">${lsShown?"Hide answers":"CHECK"}</button></div>`:""}
+ ${hide?"":`<div class="lsRes">${R.err.length?R.err.map(e=>`<div class="lsErr">✗ ${esc(e)}</div>`).join(""):(R.paxN+R.bagW+R.tof>0?'<div class="lsOk">✓ Within the structural weight and certified CG limits</div>':"")}${R.warn.map(w=>`<div class="lsWarn">⚠ ${esc(w)}</div>`).join("")}</div>${lsChart(R)}`}`;
+ document.querySelectorAll(".mine").forEach(e=>e.oninput=()=>{M[e.dataset.m]=e.value;saveLS()});
+ const c=$("#lsCheck");if(c)c.onclick=()=>{lsShown=!lsShown;lsOut()};
+}
+function lsTables(){
+ if(!PACK.data||!WB())return lsPage();const wb=WB();
+ const t=(head,rows)=>`<div class="tblWrap"><table class="idxT"><tr>${head.map(h=>`<th>${esc(h)}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>`;
+ const paxRows=[];for(let n=1;n<=12;n++)paxRows.push([n,n*wb.paxKg,...wb.pax.map(z=>z.idx[n-1]!==undefined?z.idx[n-1].toFixed(1):"")]);
+ const bagRows=[];const mx=Math.max(...wb.bag.map(b=>b.t.length));for(let i=0;i<mx;i++)bagRows.push(wb.bag.flatMap(b=>b.t[i]?[b.t[i][0],(b.z==="6"&&b.t[i][0]===200?'<b class="bad" title="Check: rest of table suggests about 6.8">6.3 ⚠</b>':b.t[i][1].toFixed(1))]:["",""]));
+ render(crumbs([["Loadsheet","ls"],["Index tables"]])+`<div class="ata">${esc(wb.src)}</div><h2>Weight and index tables</h2>
+ <div class="qtabs"><a href="#ls">Loadsheet</a><a href="#ls-tables" class="on">Index tables</a></div>
+ <h3 class="qh">Index formula</h3><div class="card">${wb.notes.map(n=>`<p>${esc(n)}</p>`).join("")}<p>Reference station 400 in · K = 100 · C = 10 000 · MAC 94.512 in · LEMAC at 374.116 in.</p></div>
+ <h3 class="qh">Structural limits</h3>${t(["","kg"],Object.entries(wb.limits).map(([k,v])=>[k,f0(v)]))}
+ <h3 class="qh">CG limits (certified, gear down)</h3>${t(["Weight","Fwd % MAC","Aft % MAC"],[["up to 24 040","13.8","36.0"],["29 257","17.4","36.0"]])}<p class="src">Linear between the two weights. Aft limit 20 % MAC with one stall warning and/or stick pusher inoperative.</p>
+ <h3 class="qh">Aircraft — basic and dry operating weight</h3>${t(["A/C","BEW kg","BEW index","% MAC","DOW kg","DOI","% MAC"],wb.fleet.map(f=>[f.reg,f0(f.bew),f2(f.bei),f2(f.bemac),f0(f.dow),f2(f.doi),f2(f.domac)]))}<p class="src">DOW contents: ${esc(wb.dowContents)}.</p>
+ <h3 class="qh">Passengers (${wb.paxKg} kg each) — index change by cabin zone</h3>${t(["PAX","kg",...wb.pax.map(z=>"Zone "+z.z+" (0–"+z.max+")")],paxRows)}
+ <h3 class="qh">Baggage zones — index change</h3>${t(wb.bag.flatMap(b=>["Zone "+b.z+" kg","Index"]),bagRows)}<p class="src">${esc(wb.bag.map(b=>"Zone "+b.z+": "+b.name+", max "+b.max+" kg").join(" · "))}. ${esc(wb.bagRule)}.</p>
+ <h3 class="qh">Wardrobe and observer</h3>${t(["Wardrobe kg","Index"],wb.wardrobe.t.map(r=>[r[0],r[1].toFixed(1)]))}${t(["Observer kg","Index"],[[wb.observer.kg,wb.observer.idx.toFixed(1)]])}
+ <h3 class="qh">Other compartment limits</h3>${t(["Item","Max kg"],wb.compLimits.map(r=>[esc(r[0]),r[1]]))}<p class="src">${esc(wb.lmc)}.</p>`)}
 /* ---------- public API used by app.js ---------- */
 window.Q4S={
  ready:loadPack,
@@ -310,6 +438,8 @@ window.Q4S={
   if((m=/^mel-(\d{2})-(\d+)$/.exec(h))){melItem(m[1],+m[2]);return true}
   if(h==="lib"){libHome();return true}
   if(h==="unlock"){unlockPage();return true}
+  if(h==="ls"){lsPage();return true}
+  if(h==="ls-tables"){lsTables();return true}
   if(h==="qrh"){qrhHome();return true}
   if(h==="qrh-normal"){qrhNormal(null);return true}
   if(h==="qrh-ref"){qrhRef();return true}

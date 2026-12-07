@@ -15,6 +15,13 @@ Offline pilot web app (PWA) for the **Dash 8-Q400 type-rating ground course** of
 - **Perf · Diagrams**: QRH performance charts and tables, icing pages, system schematics and annunciator pages as images (zoom, rotate).
 - Updating: devices that unlocked an older pack are asked for the crew password once more.
 
+## Loadsheet trainer (⚖ Load)
+- OFP page 1 style: BASIC WEIGHT (DOW), EPLD, EZFW, TOF, ETOW, TRIP FUEL, ELAW with index, % MAC, limits and margins, allowed traffic load, limiting weight and underload.
+- Passengers by cabin zone (1A, 1–7), baggage zones 5/6/7, wardrobe, observer; CG envelope chart.
+- **Check mode**: the trainee types EPLD, EZFW, ETOW and ELAW, then presses CHECK.
+- **Index tables**: all weight and index tables of the weight and balance chapter (encrypted pack).
+- Fuel index is typed from the trim sheet until the fuel index table is added.
+
 ## System chapters
 - 24 chapters with **190 check questions**. Each system chapter covers controls, cautions and the matching QRH section, with original training wording (`data/ch*.js` + `data/plus.js`).
 - When unlocked, every system chapter also shows the **original system diagrams** (≈155 figures from the Dash 8-Q400 systems notes, plus the QRH schematics) and the **QRH checklists for that system**, one tap away.
