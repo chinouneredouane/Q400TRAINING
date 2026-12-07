@@ -21,6 +21,7 @@ Offline pilot web app (PWA) for the **Dash 8-Q400 type-rating ground course** of
 - **Check mode**: the trainee types EPLD, EZFW, ETOW and ELAW, then presses CHECK.
 - **Index tables**: all weight and index tables of the weight and balance chapter (encrypted pack).
 - Index correction (ticked by default): aircraft index + flight kit index (and weight) = corrected index; untick for the standard loadsheet.
+- OPS load message: PAX adult/child/infant (e.g. 45/10/02, child 35 kg, infant 0 kg) and BAGGAGE kg/pieces (e.g. 600/40), with one-tap distribution to cabin zones and holds 6 → 5 → 7.
 - Fuel index = 0 (company loadsheet): TOW and LAW index equal the ZFW index.
 
 ## System chapters
