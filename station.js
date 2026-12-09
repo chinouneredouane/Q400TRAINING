@@ -304,7 +304,7 @@ function qrhFind(term){if(!qrh())return[];const v=term.toLowerCase();return qrh(
 const WB=()=>PACK.data&&PACK.data.wb;
 let LS;try{LS=JSON.parse(localStorage.getItem("q4ls")||"null")}catch(e){LS=null}
 const CHD_KG=35,INF_KG=0;
-const LS0=()=>({reg:0,flt:"",date:"",from:"",to:"",obs:false,pax:{},chd:{},inf:"",opsPax:"",opsBag:"",bagPcs:"",trPax:"",trBag:"",trPcs:"",bag:{},ward:0,tof:"",trip:"",taxi:"",corr:true,ai:"",kitW:"",kitI:"",rtow:"",rlw:"",check:false,mine:{}});
+const LS0=()=>({reg:0,flt:"",date:"",from:"",to:"",obs:false,pax:{},chd:{},inf:"",seats:{},opsPax:"",opsBag:"",bagPcs:"",trPax:"",trBag:"",trPcs:"",bag:{},ward:0,tof:"",trip:"",taxi:"",corr:true,ai:"",kitW:"",kitI:"",rtow:"",rlw:"",check:false,mine:{}});
 if(!LS)LS=LS0();
 const saveLS=()=>{try{localStorage.setItem("q4ls",JSON.stringify(LS))}catch(e){}};
 const num=v=>{const n=parseFloat(String(v).replace(",","."));return isFinite(n)?n:0};
@@ -313,10 +313,71 @@ function parseOpsPax(t){const m=/^\s*(\d+)\s*\/\s*(\d+)\s*(?:\/\s*(\d+))?\s*$/.e
 function parseOpsBag(t){const m=/^\s*(\d+(?:[.,]\d+)?)\s*(?:\/\s*(\d+))?\s*$/.exec(t||"");return m?{w:num(m[1]),p:+(m[2]||0)}:null}
 function share(total,caps){const T=caps.reduce((a,b)=>a+b,0);if(!T)return caps.map(()=>0);const raw=caps.map(c=>total*c/T),out=raw.map(Math.floor);let left=total-out.reduce((a,b)=>a+b,0);
  raw.map((r,i)=>[r-Math.floor(r),i]).sort((a,b)=>b[0]-a[0]).forEach(([_,i])=>{if(left>0&&out[i]<caps[i]){out[i]++;left--}});return out}
+/* ---------- seat map (Domestic Airlines trim sheet, 74 Y, rows 1-19, zones 0A-0G) ---------- */
+const DZ=[["0A",[1,2]],["0B",[3,4,5]],["0C",[6,7,8]],["0D",[9,10,11]],["0E",[12,13,14,15]],["0F",[16,17]],["0G",[18,19]]];
+const MZ={1:"1A",2:"1",3:"1",4:"2",5:"2",6:"2",7:"3",8:"3",9:"3",10:"4",11:"4",12:"4",13:"5",14:"5",15:"5",16:"6",17:"6",18:"6",19:"7"};
+const SEATS=(()=>{const a=[];for(let r=1;r<=19;r++)(r===1?["C","D"]:["A","B","C","D"]).forEach(c=>a.push({id:r+c,r,c,z:DZ.find(d=>d[1].includes(r))[0]}));return a})();
+function rowPerKg(r){const wb=WB(),z=wb.pax.find(p=>p.z===MZ[r]);return z.idx[z.max-1]/(z.max*wb.paxKg)}
+function autoSeat(A,C,I){
+ const zones=DZ.map(([n,rows])=>SEATS.filter(s=>rows.includes(s.r)));
+ const seated=Math.min(A+C,SEATS.length),per=share(seated,zones.map(z=>z.length)),ch=share(Math.min(C,seated),per),ad=per.map((p,i)=>p-ch[i]),inf=share(Math.min(I,A),ad);
+ const out={};
+ zones.forEach((z,i)=>{const win=s=>s.c==="A"||s.c==="D"?0:1;const order=[...z].sort((a,b)=>win(a)-win(b)||a.r-b.r||a.c.localeCompare(b.c));let k=0;
+  for(let j=0;j<ad[i];j++)out[order[k++].id]=j<inf[i]?"ai":"a";for(let j=0;j<ch[i];j++)out[order[k++].id]="c"});
+ return out}
+const CYCLE={"":"a","a":"ai","ai":"c","c":""};
+function seatGlyph(x,y,w,h,v,id,showId){
+ const body=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${v==="a"||v==="ai"?"#111":"#fff"}" stroke="#222" stroke-width="1.3"/>`;
+ const mark=v==="ai"?`<circle cx="${x+w/2}" cy="${y+h/2}" r="${Math.min(w,h)*.22}" fill="#fff"/>`:v==="c"?`<path d="M${x+w/2} ${y+h*.18}L${x+w*.82} ${y+h*.8}L${x+w*.18} ${y+h*.8}Z" fill="#111"/>`:"";
+ const lab=showId&&!v?`<text x="${x+w/2}" y="${y+h/2+3}" text-anchor="middle" font-size="8" fill="#888">${id}</text>`:"";
+ return `<g class="st" data-s="${id}">${body}${mark}${lab}</g>`}
+function seatMap(horizontal,interactive){
+ const S=LS.seats||{},bag=z=>Math.round(num((LS.bag||{})[z]));
+ if(!horizontal){ // phone: nose at top
+  const W=250,col={A:44,B:80,C:136,D:172},sw=32,sh=26,y0=58,ry=r=>y0+(r-1)*32+DZ.findIndex(d=>d[1].includes(r))*8;
+  const H=ry(19)+sh+70;let g=`<rect x="34" y="8" width="180" height="40" rx="18" fill="none" stroke="#555"/><text x="124" y="24" text-anchor="middle" font-size="9" fill="#444">FWD · BAGG 5: ${bag("5")} kg · W: ${Math.round(num(LS.ward))}</text><text x="124" y="38" text-anchor="middle" font-size="8" fill="#777">L door ←   → R</text>`;
+  DZ.forEach(([n,rows])=>{const a=ry(rows[0])-4,b=ry(rows[rows.length-1])+sh+4;const cnt=SEATS.filter(s=>rows.includes(s.r)&&S[s.id]).length,cap=SEATS.filter(s=>rows.includes(s.r)).length;
+   g+=`<line x1="4" y1="${a}" x2="${W-4}" y2="${a}" stroke="#bbb" stroke-dasharray="2 2"/><text x="6" y="${(a+b)/2}" font-size="10" font-weight="700" fill="#111">${n.toLowerCase()}</text><text x="6" y="${(a+b)/2+11}" font-size="8" fill="#555">${cnt}/${cap}</text>`});
+  for(let r=1;r<=19;r++)g+=`<text x="${(col.B+sw+col.C)/2}" y="${ry(r)+sh/2+3}" text-anchor="middle" font-size="9" fill="#666">${r}</text>`;
+  SEATS.forEach(s=>g+=seatGlyph(col[s.c],ry(s.r),sw,sh,S[s.id]||"",s.id,interactive));
+  const yb=ry(19)+sh+12;g+=`<rect x="34" y="${yb}" width="110" height="40" rx="4" fill="none" stroke="#555"/><text x="89" y="${yb+17}" text-anchor="middle" font-size="9" fill="#111">BAGG 6</text><text x="89" y="${yb+31}" text-anchor="middle" font-size="10" font-weight="700" fill="#111">${bag("6")} kg</text>
+   <rect x="148" y="${yb}" width="66" height="40" rx="4" fill="none" stroke="#555"/><text x="181" y="${yb+17}" text-anchor="middle" font-size="9" fill="#111">BAGG 7</text><text x="181" y="${yb+31}" text-anchor="middle" font-size="10" font-weight="700" fill="#111">${bag("7")} kg</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="seatSvg ${interactive?"tap":""}" font-family="Arial,Helvetica,sans-serif">${g}</svg>`}
+ // print: nose at left, like the trim sheet
+ const row={A:30,B:58,C:104,D:132},sw=24,sh=22,x0=110,rx=r=>x0+(r-1)*28+DZ.findIndex(d=>d[1].includes(r))*6,W=rx(19)+160;
+ let g=`<path d="M70 10 L${rx(19)+40} 10 Q${W-6} 10 ${W-6} 80 Q${W-6} 150 ${rx(19)+40} 150 L70 150 Q8 150 8 80 Q8 10 70 10Z" fill="none" stroke="#111" stroke-width="1.5"/>
+ <rect x="40" y="26" width="58" height="34" fill="none" stroke="#111"/><text x="69" y="40" text-anchor="middle" font-size="8">BAGG 5</text><text x="69" y="53" text-anchor="middle" font-size="9" font-weight="700">${bag("5")}</text>
+ <rect x="40" y="100" width="58" height="30" fill="none" stroke="#111"/><text x="69" y="113" text-anchor="middle" font-size="8">W</text><text x="69" y="125" text-anchor="middle" font-size="9" font-weight="700">${Math.round(num(LS.ward))}</text>
+ <rect x="${rx(19)+34}" y="26" width="64" height="108" fill="none" stroke="#111"/><text x="${rx(19)+66}" y="70" text-anchor="middle" font-size="8">BAGG 6</text><text x="${rx(19)+66}" y="84" text-anchor="middle" font-size="10" font-weight="700">${bag("6")}</text>
+ <rect x="${rx(19)+100}" y="26" width="46" height="108" fill="none" stroke="#111"/><text x="${rx(19)+123}" y="70" text-anchor="middle" font-size="8">BAGG 7</text><text x="${rx(19)+123}" y="84" text-anchor="middle" font-size="10" font-weight="700">${bag("7")}</text>`;
+ DZ.forEach(([n,rows])=>{const a=rx(rows[0])-3,b=rx(rows[rows.length-1])+sw+3;const cnt=SEATS.filter(s=>rows.includes(s.r)&&S[s.id]).length,cap=SEATS.filter(s=>rows.includes(s.r)).length;
+  g+=`<line x1="${a}" y1="160" x2="${a}" y2="${a?175:175}" stroke="#111"/><text x="${(a+b)/2}" y="172" text-anchor="middle" font-size="10" font-weight="700">${n.toLowerCase()}</text><text x="${(a+b)/2}" y="184" text-anchor="middle" font-size="8">${cnt}/${cap} PAX</text>`});
+ for(let r=1;r<=19;r++)g+=`<text x="${rx(r)+sw/2}" y="${(row.B+sh+row.C)/2+3}" text-anchor="middle" font-size="8">${r}</text>`;
+ SEATS.forEach(s=>g+=seatGlyph(rx(s.r),row[s.c],sw,sh,S[s.id]||"",s.id,false));
+ return `<svg viewBox="0 0 ${W} 190" class="seatSvgH" font-family="Arial,Helvetica,sans-serif">${g}</svg>`}
+const SEATLEG=`<div class="seatLeg"><span><svg viewBox="0 0 26 22"><rect x="1" y="1" width="24" height="20" rx="4" fill="#fff" stroke="#222"/></svg> free</span><span><svg viewBox="0 0 26 22"><rect x="1" y="1" width="24" height="20" rx="4" fill="#111"/></svg> adult</span><span><svg viewBox="0 0 26 22"><rect x="1" y="1" width="24" height="20" rx="4" fill="#111"/><circle cx="13" cy="11" r="5" fill="#fff"/></svg> adult + infant</span><span><svg viewBox="0 0 26 22"><rect x="1" y="1" width="24" height="20" rx="4" fill="#fff" stroke="#222"/><path d="M13 4L21 18L5 18Z" fill="#111"/></svg> child</span></div>`;
+function seatPlanDoc(R){
+ const up=s=>String(s||"").toUpperCase(),zc=DZ.map(([n,rows])=>[n,SEATS.filter(s=>rows.includes(s.r)&&(LS.seats||{})[s.id]).length,SEATS.filter(s=>rows.includes(s.r)).length]);
+ return `<div class="lsDoc seatDoc"><pre>D O M E S T I C   A I R L I N E S   SEATING PLAN / CABIN LOAD
+FLIGHT ${up(LS.flt)||"--------"}   ${up(LS.from)||"XXXX"}-${up(LS.to)||"XXXX"}   A/C ${R.ac.reg.replace("-","")}   DHC8-400   VERSION 74Y   DATE ${up(LS.date)}
+TRAINING ONLY - NOT FOR DISPATCH</pre>
+ <div class="seatPrintMap">${seatMap(true,false)}</div>${SEATLEG}
+ <pre>ZONE    ${zc.map(z=>z[0].padEnd(6)).join("")}TOTAL
+PAX     ${zc.map(z=>String(z[1]).padEnd(6)).join("")}${R.paxN}
+SEATS   ${zc.map(z=>String(z[2]).padEnd(6)).join("")}74
+
+PAX ADULT/CHILD/INFANT  ${R.adtN}/${R.chdN}/${R.infN}   SEATED ${R.paxN}   FREE ${74-R.paxN}${R.tp?`
+OF WHICH TRANSIT        ${R.tp.a}/${R.tp.c}/${R.tp.i}`:""}
+BAGGAGE  HOLD 5 ${Math.round(num(LS.bag["5"]))}   HOLD 6 ${Math.round(num(LS.bag["6"]))}   HOLD 7 ${Math.round(num(LS.bag["7"]))}   KG   ${R.bagPcs+R.trPcs?(R.bagPcs+R.trPcs)+" PCS":""}
+
+PURSER ______________            CAPTAIN ______________</pre></div>`}
+function lsPrintSeats(){let pa=document.getElementById("printArea");if(!pa){pa=document.createElement("div");pa.id="printArea";document.body.appendChild(pa)}
+ pa.innerHTML=seatPlanDoc(lsCalc());document.body.classList.add("printLS");
+ const done=()=>{document.body.classList.remove("printLS");pa.innerHTML="";window.removeEventListener("afterprint",done)};window.addEventListener("afterprint",done);setTimeout(()=>window.print(),60)}
+
 function lsDistribute(){const wb=WB(),op=parseOpsPax(LS.opsPax),ob=parseOpsBag(LS.opsBag),tp=parseOpsPax(LS.trPax),tb=parseOpsBag(LS.trBag);
  if(op||tp){const A=(op?op.a:0)+(tp?tp.a:0),C=(op?op.c:0)+(tp?tp.c:0),I=(op?op.i:0)+(tp?tp.i:0);
-  const caps=wb.pax.map(z=>z.max),seated=Math.min(A+C,74),per=share(seated,caps),ch=share(Math.min(C,seated),per);
-  LS.pax={};LS.chd={};wb.pax.forEach((z,i)=>{LS.pax[z.z]=String(per[i]-ch[i]);LS.chd[z.z]=String(ch[i])});LS.inf=String(I)}
+  LS.seats=autoSeat(A,C,I)}
  if(ob||tb){const B={"5":0,"6":0,"7":0},cap={"5":413,"6":1724,"7":454};
   const put=(w,order)=>{for(const z of order){const room=Math.max(0,Math.min(cap[z]-B[z],z==="5"?Infinity:1724-B["6"]-B["7"]));const q=Math.min(w,room);B[z]+=q;w-=q}return w};
   let left=0;if(tb)left+=put(tb.w,["7","6","5"]);if(ob)left+=put(ob.w,["6","5","7"]);
@@ -329,10 +390,10 @@ function lsCalc(){
  const wb=WB(),ac=wb.fleet[LS.reg]||wb.fleet[0],R={err:[],warn:[]};
  R.corr=LS.corr!==false;R.ai=R.corr&&LS.ai!==""&&LS.ai!=null?num(LS.ai):ac.doi;R.kitW=R.corr?num(LS.kitW):0;R.kitI=R.corr?num(LS.kitI):0;R.obsW=LS.obs?wb.observer.kg:0;R.obsI=LS.obs?wb.observer.idx:0;
  R.dow=ac.dow+R.kitW+R.obsW;R.doi=R.ai+R.kitI+R.obsI;
- LS.chd=LS.chd||{};
- let paxN=0,chdN=0,paxI=0;wb.pax.forEach(z=>{const n=Math.round(num(LS.pax[z.z])),c=Math.round(num(LS.chd[z.z]));if(n+c>z.max)R.err.push(`Cabin zone ${z.z}: ${n+c} seated passengers, maximum ${z.max}`);paxN+=n;chdN+=c;
-  if(n>0)paxI+=n<=z.max?z.idx[n-1]:NaN;if(c>0)paxI+=c*CHD_KG*z.idx[z.max-1]/(z.max*wb.paxKg)});
- R.chdN=chdN;R.infN=Math.round(num(LS.inf));R.adtN=paxN;
+ LS.seats=LS.seats||{};
+ let paxN=0,chdN=0,infN=0,paxI=0;SEATS.forEach(st=>{const v=LS.seats[st.id];if(!v)return;const kg=v==="c"?CHD_KG:wb.paxKg;if(v==="c")chdN++;else paxN++;if(v==="ai")infN++;paxI+=kg*rowPerKg(st.r)});
+ R.zc=DZ.map(([n,rows])=>[n,SEATS.filter(st=>rows.includes(st.r)&&LS.seats[st.id]).length]);
+ R.chdN=chdN;R.infN=infN;R.adtN=paxN;
  let bagW=0,bagI=0;wb.bag.forEach(b=>{const w=num(LS.bag[b.z]);if(w>b.max)R.err.push(`Baggage zone ${b.z}: ${w} kg, maximum ${b.max} kg`);bagW+=w;bagI+=look(b.t,w)});
  if(num(LS.bag["6"])+num(LS.bag["7"])>1724)R.err.push("Aft baggage: compt 1 + compt 2 above 1724 kg");
  if(num(LS.bag["6"])>175&&num(LS.bag["6"])<225)R.warn.push("Zone 6 uses the manual value 6.3 at 200 kg (the rest of the table suggests about 6.8): check it in your trim sheet.");
@@ -344,7 +405,7 @@ function lsCalc(){
  const op=parseOpsPax(LS.opsPax),tp=parseOpsPax(LS.trPax);R.op=op;R.tp=tp;
  if(op||tp){const A=(op?op.a:0)+(tp?tp.a:0),C=(op?op.c:0)+(tp?tp.c:0),I=(op?op.i:0)+(tp?tp.i:0);if(A!==paxN||C!==chdN||I!==R.infN)R.warn.push(`Seated passengers (${paxN}/${chdN}/${R.infN}) do not match OPS${tp?" + transit":""} (${A}/${C}/${I})`)}
  R.trPcs=Math.round(num(LS.trPcs));
- if(R.infN>paxN)R.err.push("More infants than adults");R.bagW=bagW;R.wardW=wd;
+R.bagW=bagW;R.wardW=wd;
  R.epld=R.paxW+bagW+wd;R.loadI=paxI+bagI+look(wb.wardrobe.t,wd);
  R.ezfw=R.dow+R.epld;R.zfi=R.doi+R.loadI;
  R.tof=num(LS.tof);R.trip=num(LS.trip);R.taxi=num(LS.taxi);
@@ -407,10 +468,11 @@ function lsPage(){
   <label class="zone wide"><span>TRANSIT BAGGAGE kg/pieces</span>${inp("trBag",LS.trBag||"","200/15")}<small>weight / pieces → hold 7</small></label>
  </div>
  <div class="btnRow"><button class="btn" id="lsDist">⇣ Distribute in cabin and holds</button></div>
- <p class="src" style="margin-top:4px">Spreads all passengers (boarding + transit) over the zones in proportion to the seats. Transit baggage goes in hold 7 (max 454 kg), boarding baggage in hold 6, then 5. Holds 6 + 7 together max 1724 kg. Adjust the zones below as you want.</p>
- <h3 class="qh">Passengers by cabin zone <small>adults ${wb.paxKg} kg · children ${CHD_KG} kg · 74 seats</small></h3>
- <div class="zones">${wb.pax.map(z=>`<div class="zone"><span>Zone ${esc(z.z)} <small>· ${z.max} seats</small></span><div class="pair"><label>ADT${inp("pax."+z.z,LS.pax[z.z]||"","0",`inputmode="numeric" type="number" min="0" max="${z.max}"`)}</label><label>CHD${inp("chd."+z.z,(LS.chd||{})[z.z]||"","0",`inputmode="numeric" type="number" min="0" max="${z.max}"`)}</label></div></div>`).join("")}
-  <label class="zone"><span>Infants <small>· on lap</small></span>${inp("inf",LS.inf||"","0",'inputmode="numeric" type="number" min="0"')}<small>${INF_KG} kg each</small></label></div>
+ <p class="src" style="margin-top:4px">Seats all passengers (boarding + transit) on the seat map, spread over zones 0a–0g in proportion to the seats (window seats first; infants on adults' laps). Transit baggage goes in hold 7 (max 454 kg), boarding baggage in hold 6, then 5. Holds 6 + 7 together max 1724 kg. Adjust the zones below as you want.</p>
+ <h3 class="qh">Cabin seating <small>74 Y · zones 0a–0g · tap a seat to change it</small></h3>
+ <div class="seatCard">${SEATLEG}<div id="seatMapBox">${seatMap(false,true)}</div>
+  <div class="btnRow"><button class="btn ghost sm" id="seatClear">Clear seats</button><button class="btn ghost sm" id="seatPrint">🖨 Print seating plan</button></div>
+  <p class="src">Tap: free → adult → adult + infant → child → free. Adult ${wb.paxKg} kg, child ${CHD_KG} kg, infant ${INF_KG} kg. Each seat row uses the index per passenger of the MANEX B zone it belongs to.</p></div>
  <h3 class="qh">Baggage and cargo <small>kg</small></h3>
  <div class="zones">${wb.bag.map(b=>`<label class="zone wide"><span>Zone ${esc(b.z)} · ${esc(b.name)}</span>${inp("bag."+b.z,LS.bag[b.z]||"","0",`inputmode="numeric" type="number" min="0" max="${b.max}"`)}<small>max ${b.max}</small></label>`).join("")}
   <label class="zone wide"><span>Baggage pieces</span>${inp("bagPcs",LS.bagPcs||"","0",'inputmode="numeric" type="number" min="0"')}<small>boarding baggage</small></label>
@@ -431,7 +493,8 @@ function lsPage(){
  <div class="btnRow"><button class="btn" id="lsPrint">🖨 Print loadsheet (A4)</button><button class="btn ghost" id="lsReset">Reset</button><a class="btn ghost" href="#ls-tables">Index tables</a></div>
  <p class="src">Training aid built from ${esc(wb.src)}. Uses the certified CG limits; the operational envelope on the company trim sheet is tighter. Never use for dispatch.</p>`);
  document.querySelectorAll(".lsIn").forEach(e=>{const h=()=>{const k=e.dataset.k,v=e.type==="checkbox"?e.checked:e.value;if(k.includes(".")){const[a,b]=k.split(".");(LS[a]=LS[a]||{})[b]=v}else LS[k]=v;saveLS();if(k==="corr"||k==="reg")lsPage();else lsOut()};e.oninput=h;e.onchange=h});
- $("#lsReset").onclick=()=>{LS=LS0();saveLS();lsPage()};$("#lsDist").onclick=lsDistribute;$("#lsPrint").onclick=lsPrintNow;
+ $("#lsReset").onclick=()=>{LS=LS0();saveLS();lsPage()};$("#lsDist").onclick=lsDistribute;$("#seatClear").onclick=()=>{LS.seats={};saveLS();lsPage()};$("#seatPrint").onclick=lsPrintSeats;
+ $("#seatMapBox").onclick=e=>{const g=e.target.closest(".st");if(!g)return;const id=g.dataset.s;LS.seats=LS.seats||{};const v=CYCLE[LS.seats[id]||""];if(v)LS.seats[id]=v;else delete LS.seats[id];saveLS();$("#seatMapBox").innerHTML=seatMap(false,true);lsOut()};$("#lsPrint").onclick=lsPrintNow;
  lsOut();
 }
 /* printed loadsheet (one A4 page, computer-loadsheet style) */
@@ -459,7 +522,7 @@ function lsDoc(R){
  const time=String(d.getUTCHours()).padStart(2,"0")+String(d.getUTCMinutes()).padStart(2,"0")+"Z";
  const reg=R.ac.reg.replace("-",""),flt=(up(LS.flt)||"DAH0000")+"/"+date.slice(0,5);
  const bags=wb.bag.map(b=>b.z+"/"+n0(num(LS.bag[b.z]))).join(" ")+(R.wardW?" W/"+n0(R.wardW):"");
- const seat=wb.pax.map(z=>z.z+"/"+((Math.round(num(LS.pax[z.z]))||0)+(Math.round(num((LS.chd||{})[z.z]))||0)));
+ const seat=R.zc.map(z=>z[0]+z[1]);
  const crew="2/2/"+(LS.obs?1:0);
  const lim=k=>R.limBy===k?"L":" ";
  const star="*".repeat(78);
@@ -554,6 +617,8 @@ function lsTables(){
  <h3 class="qh">Aircraft — basic and dry operating weight</h3>${t(["A/C","BEW kg","BEW index","% MAC","DOW kg","DOI","% MAC"],wb.fleet.map(f=>[f.reg,f0(f.bew),f2(f.bei),f2(f.bemac),f0(f.dow),f2(f.doi),f2(f.domac)]))}<p class="src">DOW contents: ${esc(wb.dowContents)}.</p>
  <h3 class="qh">Passengers (${wb.paxKg} kg each) — index change by cabin zone</h3>${t(["PAX","kg",...wb.pax.map(z=>"Zone "+z.z+" (0–"+z.max+")")],paxRows)}
  <p class="src">Children (${CHD_KG} kg) are not in the MANEX B table: their index is the zone's adult index per passenger × ${CHD_KG}/${wb.paxKg} (same seat arm). Infants ${INF_KG} kg, on an adult's lap.</p>
+ <h3 class="qh">Seat rows — Domestic Airlines trim sheet zones</h3>${t(["Zone","Rows","Seats","MANEX zone","Index / adult","Index / child"],DZ.flatMap(([n,rows])=>rows.map((r,k)=>[k?"":n.toLowerCase(),r,r===1?2:4,MZ[r],(rowPerKg(r)*wb.paxKg).toFixed(3),(rowPerKg(r)*CHD_KG).toFixed(3)])))}
+ <p class="src">The seat map uses these values: each row takes the index per passenger of the MANEX B zone it sits in (rows 1 · 2–3 · 4–6 · 7–9 · 10–12 · 13–15 · 16–18 · 19 = zones 1A · 1 · 2 · 3 · 4 · 5 · 6 · 7).</p>
  <h3 class="qh">Baggage zones — index change</h3>${t(wb.bag.flatMap(b=>["Zone "+b.z+" kg","Index"]),bagRows)}<p class="src">${esc(wb.bag.map(b=>"Zone "+b.z+": "+b.name+", max "+b.max+" kg").join(" · "))}. ${esc(wb.bagRule)}.</p>
  <h3 class="qh">Wardrobe and observer</h3>${t(["Wardrobe kg","Index"],wb.wardrobe.t.map(r=>[r[0],r[1].toFixed(1)]))}${t(["Observer kg","Index"],[[wb.observer.kg,wb.observer.idx.toFixed(1)]])}
  <h3 class="qh">Other compartment limits</h3>${t(["Item","Max kg"],wb.compLimits.map(r=>[esc(r[0]),r[1]]))}<p class="src">${esc(wb.lmc)}.</p>`)}
