@@ -304,7 +304,7 @@ function qrhFind(term){if(!qrh())return[];const v=term.toLowerCase();return qrh(
 const WB=()=>PACK.data&&PACK.data.wb;
 let LS;try{LS=JSON.parse(localStorage.getItem("q4ls")||"null")}catch(e){LS=null}
 const CHD_KG=35,INF_KG=0;
-const LS0=()=>({reg:0,flt:"",date:"",from:"",to:"",obs:false,pax:{},chd:{},inf:"",opsPax:"",opsBag:"",bagPcs:"",bag:{},ward:0,tof:"",trip:"",taxi:"",corr:true,ai:"",kitW:"",kitI:"",rtow:"",rlw:"",check:false,mine:{}});
+const LS0=()=>({reg:0,flt:"",date:"",from:"",to:"",obs:false,pax:{},chd:{},inf:"",opsPax:"",opsBag:"",bagPcs:"",trPax:"",trBag:"",trPcs:"",bag:{},ward:0,tof:"",trip:"",taxi:"",corr:true,ai:"",kitW:"",kitI:"",rtow:"",rlw:"",check:false,mine:{}});
 if(!LS)LS=LS0();
 const saveLS=()=>{try{localStorage.setItem("q4ls",JSON.stringify(LS))}catch(e){}};
 const num=v=>{const n=parseFloat(String(v).replace(",","."));return isFinite(n)?n:0};
@@ -313,10 +313,15 @@ function parseOpsPax(t){const m=/^\s*(\d+)\s*\/\s*(\d+)\s*(?:\/\s*(\d+))?\s*$/.e
 function parseOpsBag(t){const m=/^\s*(\d+(?:[.,]\d+)?)\s*(?:\/\s*(\d+))?\s*$/.exec(t||"");return m?{w:num(m[1]),p:+(m[2]||0)}:null}
 function share(total,caps){const T=caps.reduce((a,b)=>a+b,0);if(!T)return caps.map(()=>0);const raw=caps.map(c=>total*c/T),out=raw.map(Math.floor);let left=total-out.reduce((a,b)=>a+b,0);
  raw.map((r,i)=>[r-Math.floor(r),i]).sort((a,b)=>b[0]-a[0]).forEach(([_,i])=>{if(left>0&&out[i]<caps[i]){out[i]++;left--}});return out}
-function lsDistribute(){const wb=WB(),op=parseOpsPax(LS.opsPax),ob=parseOpsBag(LS.opsBag);
- if(op){const caps=wb.pax.map(z=>z.max),seated=Math.min(op.a+op.c,74),per=share(seated,caps),ch=share(Math.min(op.c,seated),per);
-  LS.pax={};LS.chd={};wb.pax.forEach((z,i)=>{LS.pax[z.z]=String(per[i]-ch[i]);LS.chd[z.z]=String(ch[i])});LS.inf=String(op.i)}
- if(ob){let w=ob.w;LS.bag={};for(const z of ["6","5","7"]){const b=wb.bag.find(x=>x.z===z);const lim=z==="7"?Math.min(b.max,1724-num(LS.bag["6"])):b.max;const put=Math.min(w,lim);LS.bag[z]=put?String(put):"";w-=put}LS.bagPcs=String(ob.p||"")}
+function lsDistribute(){const wb=WB(),op=parseOpsPax(LS.opsPax),ob=parseOpsBag(LS.opsBag),tp=parseOpsPax(LS.trPax),tb=parseOpsBag(LS.trBag);
+ if(op||tp){const A=(op?op.a:0)+(tp?tp.a:0),C=(op?op.c:0)+(tp?tp.c:0),I=(op?op.i:0)+(tp?tp.i:0);
+  const caps=wb.pax.map(z=>z.max),seated=Math.min(A+C,74),per=share(seated,caps),ch=share(Math.min(C,seated),per);
+  LS.pax={};LS.chd={};wb.pax.forEach((z,i)=>{LS.pax[z.z]=String(per[i]-ch[i]);LS.chd[z.z]=String(ch[i])});LS.inf=String(I)}
+ if(ob||tb){const B={"5":0,"6":0,"7":0},cap={"5":413,"6":1724,"7":454};
+  const put=(w,order)=>{for(const z of order){const room=Math.max(0,Math.min(cap[z]-B[z],z==="5"?Infinity:1724-B["6"]-B["7"]));const q=Math.min(w,room);B[z]+=q;w-=q}return w};
+  let left=0;if(tb)left+=put(tb.w,["7","6","5"]);if(ob)left+=put(ob.w,["6","5","7"]);
+  LS.bag={};for(const z in B)LS.bag[z]=B[z]?String(B[z]):"";
+  if(ob)LS.bagPcs=String(ob.p||"");if(tb)LS.trPcs=String(tb.p||"")}
  saveLS();lsPage()}
 function macOf(W,I){const f=WB().formula;const arm=f.ref+(I-f.K)*f.C/W;return (arm-f.lemac)/f.mac*100}
 function fwdLim(W){const a=WB().cg.fwd;for(let i=1;i<a.length;i++)if(W<=a[i][0])return a[i-1][1]+(a[i][1]-a[i-1][1])*(W-a[i-1][0])/(a[i][0]-a[i-1][0]);return a[a.length-1][1]}
@@ -333,8 +338,12 @@ function lsCalc(){
  if(num(LS.bag["6"])>175&&num(LS.bag["6"])<225)R.warn.push("Zone 6 uses the manual value 6.3 at 200 kg (the rest of the table suggests about 6.8): check it in your trim sheet.");
  const wd=num(LS.ward);if(wd>wb.wardrobe.max)R.err.push(`Wardrobe: ${wd} kg, maximum ${wb.wardrobe.max} kg`);
  R.paxN=paxN+chdN;R.paxW=paxN*wb.paxKg+chdN*CHD_KG+R.infN*INF_KG;R.bagPcs=Math.round(num(LS.bagPcs));
- const ob=parseOpsBag(LS.opsBag);if(ob&&Math.round(ob.w)!==Math.round(num(LS.bag["5"])+num(LS.bag["6"])+num(LS.bag["7"])))R.warn.push(`Baggage loaded in zones 5/6/7 (${Math.round(num(LS.bag["5"])+num(LS.bag["6"])+num(LS.bag["7"]))} kg) is not the OPS baggage (${ob.w} kg)`);
- const op=parseOpsPax(LS.opsPax);if(op&&(op.a!==paxN||op.c!==chdN||op.i!==R.infN))R.warn.push(`Seated passengers (${paxN}/${chdN}/${R.infN}) do not match the OPS message (${op.a}/${op.c}/${op.i})`);
+ const ob=parseOpsBag(LS.opsBag),tb=parseOpsBag(LS.trBag),holds=num(LS.bag["5"])+num(LS.bag["6"])+num(LS.bag["7"]);R.trBagW=tb?tb.w:0;R.locBagW=ob?ob.w:0;
+ if((ob||tb)&&Math.round(R.locBagW+R.trBagW)!==Math.round(holds))R.warn.push(`Baggage in holds 5/6/7 (${Math.round(holds)} kg) is not the OPS baggage (${Math.round(R.locBagW+R.trBagW)} kg${tb?" incl. "+tb.w+" kg transit":""})`);
+ if(tb&&num(LS.bag["7"])<tb.w)R.warn.push(`Transit baggage ${tb.w} kg: only ${Math.round(num(LS.bag["7"]))} kg in hold 7 (max 454 kg) — the rest is in hold 6/5`);
+ const op=parseOpsPax(LS.opsPax),tp=parseOpsPax(LS.trPax);R.op=op;R.tp=tp;
+ if(op||tp){const A=(op?op.a:0)+(tp?tp.a:0),C=(op?op.c:0)+(tp?tp.c:0),I=(op?op.i:0)+(tp?tp.i:0);if(A!==paxN||C!==chdN||I!==R.infN)R.warn.push(`Seated passengers (${paxN}/${chdN}/${R.infN}) do not match OPS${tp?" + transit":""} (${A}/${C}/${I})`)}
+ R.trPcs=Math.round(num(LS.trPcs));
  if(R.infN>paxN)R.err.push("More infants than adults");R.bagW=bagW;R.wardW=wd;
  R.epld=R.paxW+bagW+wd;R.loadI=paxI+bagI+look(wb.wardrobe.t,wd);
  R.ezfw=R.dow+R.epld;R.zfi=R.doi+R.loadI;
@@ -393,16 +402,19 @@ function lsPage(){
  <h3 class="qh">Load from OPS</h3>
  <div class="zones">
   <label class="zone wide"><span>PAX adult/child/infant</span>${inp("opsPax",LS.opsPax||"","45/10/02")}<small>adult ${wb.paxKg} · child ${CHD_KG} · infant ${INF_KG} kg</small></label>
-  <label class="zone wide"><span>BAGGAGE kg/pieces</span>${inp("opsBag",LS.opsBag||"","600/40")}<small>weight / number of pieces</small></label>
+  <label class="zone wide"><span>BAGGAGE kg/pieces</span>${inp("opsBag",LS.opsBag||"","600/40")}<small>weight / pieces → hold 6</small></label>
+  <label class="zone wide"><span>TRANSIT PAX adult/child/infant</span>${inp("trPax",LS.trPax||"","08/02/00")}<small>passengers staying on board</small></label>
+  <label class="zone wide"><span>TRANSIT BAGGAGE kg/pieces</span>${inp("trBag",LS.trBag||"","200/15")}<small>weight / pieces → hold 7</small></label>
  </div>
  <div class="btnRow"><button class="btn" id="lsDist">⇣ Distribute in cabin and holds</button></div>
- <p class="src" style="margin-top:4px">Spreads the passengers over the zones in proportion to the seats, and puts the baggage in zone 6 first, then 5, then 7. Adjust the zones below as you want.</p>
+ <p class="src" style="margin-top:4px">Spreads all passengers (boarding + transit) over the zones in proportion to the seats. Transit baggage goes in hold 7 (max 454 kg), boarding baggage in hold 6, then 5. Holds 6 + 7 together max 1724 kg. Adjust the zones below as you want.</p>
  <h3 class="qh">Passengers by cabin zone <small>adults ${wb.paxKg} kg · children ${CHD_KG} kg · 74 seats</small></h3>
  <div class="zones">${wb.pax.map(z=>`<div class="zone"><span>Zone ${esc(z.z)} <small>· ${z.max} seats</small></span><div class="pair"><label>ADT${inp("pax."+z.z,LS.pax[z.z]||"","0",`inputmode="numeric" type="number" min="0" max="${z.max}"`)}</label><label>CHD${inp("chd."+z.z,(LS.chd||{})[z.z]||"","0",`inputmode="numeric" type="number" min="0" max="${z.max}"`)}</label></div></div>`).join("")}
   <label class="zone"><span>Infants <small>· on lap</small></span>${inp("inf",LS.inf||"","0",'inputmode="numeric" type="number" min="0"')}<small>${INF_KG} kg each</small></label></div>
  <h3 class="qh">Baggage and cargo <small>kg</small></h3>
  <div class="zones">${wb.bag.map(b=>`<label class="zone wide"><span>Zone ${esc(b.z)} · ${esc(b.name)}</span>${inp("bag."+b.z,LS.bag[b.z]||"","0",`inputmode="numeric" type="number" min="0" max="${b.max}"`)}<small>max ${b.max}</small></label>`).join("")}
-  <label class="zone wide"><span>Baggage pieces</span>${inp("bagPcs",LS.bagPcs||"","0",'inputmode="numeric" type="number" min="0"')}<small>for the loadsheet and load message</small></label>
+  <label class="zone wide"><span>Baggage pieces</span>${inp("bagPcs",LS.bagPcs||"","0",'inputmode="numeric" type="number" min="0"')}<small>boarding baggage</small></label>
+  <label class="zone wide"><span>Transit pieces</span>${inp("trPcs",LS.trPcs||"","0",'inputmode="numeric" type="number" min="0"')}<small>transit baggage</small></label>
   <label class="zone wide"><span>Wardrobe</span>${inp("ward",LS.ward||"","0",'inputmode="numeric" type="number" min="0" max="72"')}<small>max ${wb.wardrobe.max}</small></label></div>
  <div class="tip">${esc(wb.bagRule)}.</div>
  <h3 class="qh">Fuel <small>kg — from your OFP</small></h3>
@@ -435,6 +447,7 @@ function lsDocGraph(R,blank){
  const mk=(p)=>{const cx=x(p[2]),cy=y(p[1]);return (p[3]==="c"?`<circle cx="${cx}" cy="${cy}" r="3.5" fill="none" stroke="#000" stroke-width="1.4"/>`:p[3]==="s"?`<rect x="${cx-3.5}" y="${cy-3.5}" width="7" height="7" fill="#000"/>`:`<path d="M${cx-4} ${cy-4}L${cx+4} ${cy+4}M${cx+4} ${cy-4}L${cx-4} ${cy+4}" stroke="#000" stroke-width="1.6"/>`)+`<text x="${cx+6}" y="${cy-4}">${p[0]}</text>`};
  return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" font-family="Courier New,Courier,monospace" font-size="9" fill="#000">${g.join("")}<polygon points="${env.map(p=>x(p[0])+","+y(p[1])).join(" ")}" fill="none" stroke="#000" stroke-width="1.6"/>${lims}${P.map(mk).join("")}
  <text x="${(x(M0)+x(M1))/2}" y="${h-1}" text-anchor="middle">CG % MAC</text><text x="2" y="${y(W1)-4}">WEIGHT T</text></svg>`}
+function wrapLdm(t,n=44){const out=[];let cur="";t.split(".").forEach((p,i)=>{const piece=(i?".":"")+p;if((cur+piece).length>n&&cur){out.push(cur);cur=p}else cur+=piece});if(cur)out.push(cur);return out}
 function lsDoc(R){
  const wb=WB(),blank=LS.check&&!lsShown,B="_____";
  const L=(s,n)=>{s=String(s);return s.length>=n?s.slice(0,n):s+" ".repeat(n-s.length)},Rt=(s,n)=>{s=String(s);return s.length>=n?s:" ".repeat(n-s.length)+s};
@@ -461,8 +474,11 @@ function lsDoc(R){
  `${L((up(LS.from)||"XXXX")+" "+(up(LS.to)||"XXXX"),10)}${L(flt,16)}${L(reg,9)}${L("74Y",9)}${L(crew,8)}${L(date,13)}${time}`,"",
  `${L("",26)}WEIGHT      DISTRIBUTION`,
  `${L("LOAD IN COMPARTMENTS",24)}${Rt(n0(R.bagW+R.wardW),8)}      ${bags}`,
- `${L("PASSENGER/CABIN BAG",24)}${Rt(n0(R.paxW),8)}      ${R.adtN}/${R.chdN}/${R.infN}          TTL ${R.adtN+R.chdN+R.infN}`,
- `${L("",38)}PAX Y  ${R.paxN}${R.bagPcs?"     BAG "+R.bagPcs+" PCS":""}`,
+ ...(R.tp?[
+ `${L("PASSENGER/CABIN BAG",24)}${Rt(n0(R.paxW),8)}      ${R.op?R.op.a+"/"+R.op.c+"/"+R.op.i:"0/0/0"}${" ".repeat(Math.max(1,10-(R.op?(R.op.a+"/"+R.op.c+"/"+R.op.i).length:5)))}TTL ${R.op?R.op.a+R.op.c+R.op.i:0}`,
+ `${L("TRANSIT",38)}${R.tp.a}/${R.tp.c}/${R.tp.i}${" ".repeat(Math.max(1,10-(R.tp.a+"/"+R.tp.c+"/"+R.tp.i).length))}TTL ${R.tp.a+R.tp.c+R.tp.i}   7/${n0(R.trBagW)}${R.trPcs?" "+R.trPcs+" PCS":""}`]:[
+ `${L("PASSENGER/CABIN BAG",24)}${Rt(n0(R.paxW),8)}      ${R.adtN}/${R.chdN}/${R.infN}          TTL ${R.adtN+R.chdN+R.infN}`]),
+ `${L("",38)}PAX Y  ${R.paxN}${R.bagPcs||R.trPcs?"     BAG "+(R.bagPcs+R.trPcs)+" PCS":""}`,
  star,
  `${L("TOTAL TRAFFIC LOAD",24)}${Rt(hv(n0(R.epld)),8)}`,
  `${L("DRY OPERATING WEIGHT",24)}${Rt(n0(R.dow),8)}`,
@@ -484,7 +500,8 @@ function lsDoc(R){
  R.corr?"INDEX CORRECTION   A/C "+n2(R.ai)+"  FKT "+tr(R.kitI)+"  CORR "+n2(R.ai+R.kitI):"STANDARD LOADSHEET - NO INDEX CORRECTION","",
  "LOADSHEET PREPARED BY ______________",
  "CAPTAIN: ______________","",
- `-${up(LS.to)||"XXXX"}.${R.adtN}/${R.chdN}/${R.infN}.T${n0(R.bagW+R.wardW)}.${wb.bag.map(b=>b.z+"/"+n0(num(LS.bag[b.z]))).join(".")}.PAX/${R.paxN}.PAD/0${R.bagPcs?".B"+R.bagPcs:""}`,
+ ...wrapLdm(`-${up(LS.to)||"XXXX"}.${R.tp?(R.op?R.op.a+"/"+R.op.c+"/"+R.op.i:"0/0/0"):R.adtN+"/"+R.chdN+"/"+R.infN}.T${n0(R.bagW+R.wardW)}.${wb.bag.map(b=>b.z+"/"+n0(num(LS.bag[b.z]))).join(".")}.PAX/${R.paxN}.PAD/0${R.bagPcs?".B"+R.bagPcs:""}`),
+ ...(R.tp?[`-TRANSIT.${R.tp.a}/${R.tp.c}/${R.tp.i}.7/${n0(R.trBagW)}${R.trPcs?".B"+R.trPcs:""}`]:[]),
  "SI",
  "SERVICE WEIGHT ADJ WGT/IND",
  "ADD",
@@ -514,7 +531,7 @@ function lsOut(){
  ${rows.map(([n,k,w,i,m,mx])=>`<tr class="${["ezfw","etow","elaw"].includes(k)?"tot":""}"><td>${n}</td><td>${cell(k,w,f0)}${ok(k,w,1)}</td><td>${hide&&ask.has(k)?"":i==null?"":f2(i)}</td><td>${hide&&ask.has(k)?"":m==null?"":f1(m)}</td><td class="mx">${mx?f0(mx):""}</td><td>${mx&&!(hide&&ask.has(k))?`<b class="${mx-w<0?"bad":"okm"}">${f0(mx-w)}</b>`:""}</td></tr>`).join("")}
  </table></div>
  <div class="macBox">${[["MAC ZFW","zmac",R.zmac],["MAC TOW","tmac",R.tmac],["MAC LAW","lmac",R.lmac]].map(([n,k,v])=>`<div><small>${n}</small>${hide?`<input class="mine" data-m="${k}" value="${esc(M[k]||"")}" placeholder="? %" inputmode="decimal">`:`<b>${f1(v)} %</b>${ok2(k,v)}`}</div>`).join("")}</div>
- <div class="ofpLine">PAX ${R.adtN}/${R.chdN}/${R.infN} = ${f0(R.paxW)} kg${R.bagPcs?" · "+R.bagPcs+" PCS":""} · BAG 5/6/7 ${f0(num(LS.bag["5"]))}/${f0(num(LS.bag["6"]))}/${f0(num(LS.bag["7"]))} · WARD ${f0(R.wardW)}${LS.obs?" · OBS 1":""}</div>
+ <div class="ofpLine">PAX ${R.adtN}/${R.chdN}/${R.infN} = ${f0(R.paxW)} kg${R.tp?` (transit ${R.tp.a}/${R.tp.c}/${R.tp.i})`:""}${R.bagPcs||R.trPcs?" · "+(R.bagPcs+R.trPcs)+" PCS":""} · BAG 5/6/7 ${f0(num(LS.bag["5"]))}/${f0(num(LS.bag["6"]))}/${f0(num(LS.bag["7"]))} · WARD ${f0(R.wardW)}${LS.obs?" · OBS 1":""}</div>
  ${hide?"":`<div class="ofpLine">ALLOWED TRAFFIC LOAD ${f0(R.allowed)} · LIMITED BY <b>${R.limBy==="Z"?"ZFW":R.limBy==="T"?"TOW":"LAW"}</b> · UNDERLOAD ${R.under<0?'<b class="bad">':"<b>"}${f0(R.under)}</b> · RAMP ${f0(R.ramp)}</div>`}
  </div>
  ${LS.check?`<div class="btnRow"><button class="btn" id="lsCheck">${lsShown?"Hide answers":"CHECK"}</button></div>`:""}
