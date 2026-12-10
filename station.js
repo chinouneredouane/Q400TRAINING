@@ -318,17 +318,25 @@ const DZ=[["0A",[1,2]],["0B",[3,4,5]],["0C",[6,7,8]],["0D",[9,10,11]],["0E",[12,
 const MZ={1:"1A",2:"1",3:"1",4:"2",5:"2",6:"2",7:"3",8:"3",9:"3",10:"4",11:"4",12:"4",13:"5",14:"5",15:"5",16:"6",17:"6",18:"6",19:"7"};
 const SEATS=(()=>{const a=[];for(let r=1;r<=19;r++)(r===1?["C","D"]:["A","B","C","D"]).forEach(c=>a.push({id:r+c,r,c,z:DZ.find(d=>d[1].includes(r))[0]}));return a})();
 function rowPerKg(r){const wb=WB(),z=wb.pax.find(p=>p.z===MZ[r]);return z.idx[z.max-1]/(z.max*wb.paxKg)}
-function autoSeat(A,C,I){
+const DOOR_ROWS=[1,19];const SPECIAL={c:"child",ai:"adult with infant",w:"wheelchair (WCHR)"};
+function autoSeat(A,C,I,Wc){
  const zones=DZ.map(([n,rows])=>SEATS.filter(s=>rows.includes(s.r)));
- const seated=Math.min(A+C,SEATS.length),per=share(seated,zones.map(z=>z.length)),ch=share(Math.min(C,seated),per),ad=per.map((p,i)=>p-ch[i]),inf=share(Math.min(I,A),ad);
- const out={};
- zones.forEach((z,i)=>{const win=s=>s.c==="A"||s.c==="D"?0:1;const order=[...z].sort((a,b)=>win(a)-win(b)||a.r-b.r||a.c.localeCompare(b.c));let k=0;
-  for(let j=0;j<ad[i];j++)out[order[k++].id]=j<inf[i]?"ai":"a";for(let j=0;j<ch[i];j++)out[order[k++].id]="c"});
- return out}
-const CYCLE={"":"a","a":"ai","ai":"c","c":""};
+ const seated=Math.min(A+C,SEATS.length),per=share(seated,zones.map(z=>z.length));
+ const elig=zones.map((z,i)=>Math.min(per[i],z.filter(s=>!DOOR_ROWS.includes(s.r)).length));
+ const ch=share(Math.min(C,seated),elig),r1=elig.map((e,i)=>Math.min(e-ch[i],per[i]-ch[i]));
+ const wc=share(Math.min(Wc,A),r1),r2=r1.map((e,i)=>e-wc[i]),inf=share(Math.min(I,A-Math.min(Wc,A)),r2);
+ const out={},short=(C+Math.min(Wc,A)+Math.min(I,A))-(ch.reduce((a,b)=>a+b,0)+wc.reduce((a,b)=>a+b,0)+inf.reduce((a,b)=>a+b,0));
+ zones.forEach((z,i)=>{const win=s=>s.c==="A"||s.c==="D"?0:1,door=s=>DOOR_ROWS.includes(s.r)?0:1;
+  const doorSeats=z.filter(s=>!door(s)).sort((a,b)=>a.r-b.r||a.c.localeCompare(b.c)),other=z.filter(door).sort((a,b)=>win(a)-win(b)||a.r-b.r||a.c.localeCompare(b.c));
+  const plain=per[i]-ch[i]-wc[i]-inf[i];const list=[];for(let j=0;j<ch[i];j++)list.push("c");for(let j=0;j<wc[i];j++)list.push("w");for(let j=0;j<inf[i];j++)list.push("ai");
+  let p=plain;doorSeats.forEach(s=>{if(p>0){out[s.id]="a";p--}});
+  let k=0;other.forEach(s=>{if(k<list.length)out[s.id]=list[k++];else if(p>0){out[s.id]="a";p--}})});
+ out.__short=short>0?short:0;return out}
+const CYCLE={"":"a","a":"ai","ai":"c","c":"w","w":""};
 function seatGlyph(x,y,w,h,v,id,showId){
- const body=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${v==="a"||v==="ai"?"#111":"#fff"}" stroke="#222" stroke-width="1.3"/>`;
- const mark=v==="ai"?`<circle cx="${x+w/2}" cy="${y+h/2}" r="${Math.min(w,h)*.22}" fill="#fff"/>`:v==="c"?`<path d="M${x+w/2} ${y+h*.18}L${x+w*.82} ${y+h*.8}L${x+w*.18} ${y+h*.8}Z" fill="#111"/>`:"";
+ const door=DOOR_ROWS.includes(parseInt(id));
+ const body=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${v==="a"||v==="ai"||v==="w"?"#111":"#fff"}" stroke="${door?"#c0392b":"#222"}" stroke-width="${door?2:1.3}" ${door?'stroke-dasharray="3 2"':""}/>`;
+ const mark=v==="ai"?`<circle cx="${x+w/2}" cy="${y+h/2}" r="${Math.min(w,h)*.22}" fill="#fff"/>`:v==="c"?`<path d="M${x+w/2} ${y+h*.18}L${x+w*.82} ${y+h*.8}L${x+w*.18} ${y+h*.8}Z" fill="#111"/>`:v==="w"?`<text x="${x+w/2}" y="${y+h/2+h*.2}" text-anchor="middle" font-size="${h*.6}" font-weight="900" fill="#fff">W</text>`:"";
  const lab=showId&&!v?`<text x="${x+w/2}" y="${y+h/2+3}" text-anchor="middle" font-size="8" fill="#888">${id}</text>`:"";
  return `<g class="st" data-s="${id}">${body}${mark}${lab}</g>`}
 function seatMap(horizontal,interactive){
@@ -338,7 +346,7 @@ function seatMap(horizontal,interactive){
   const H=ry(19)+sh+70;let g=`<rect x="34" y="8" width="180" height="40" rx="18" fill="none" stroke="#555"/><text x="124" y="24" text-anchor="middle" font-size="9" fill="#444">FWD · BAGG 5: ${bag("5")} kg · W: ${Math.round(num(LS.ward))}</text><text x="124" y="38" text-anchor="middle" font-size="8" fill="#777">L door ←   → R</text>`;
   DZ.forEach(([n,rows])=>{const a=ry(rows[0])-4,b=ry(rows[rows.length-1])+sh+4;const cnt=SEATS.filter(s=>rows.includes(s.r)&&S[s.id]).length,cap=SEATS.filter(s=>rows.includes(s.r)).length;
    g+=`<line x1="4" y1="${a}" x2="${W-4}" y2="${a}" stroke="#bbb" stroke-dasharray="2 2"/><text x="6" y="${(a+b)/2}" font-size="10" font-weight="700" fill="#111">${n.toLowerCase()}</text><text x="6" y="${(a+b)/2+11}" font-size="8" fill="#555">${cnt}/${cap}</text>`});
-  for(let r=1;r<=19;r++)g+=`<text x="${(col.B+sw+col.C)/2}" y="${ry(r)+sh/2+3}" text-anchor="middle" font-size="9" fill="#666">${r}</text>`;
+  for(let r=1;r<=19;r++)g+=`<text x="${(col.B+sw+col.C)/2}" y="${ry(r)+sh/2+3}" text-anchor="middle" font-size="9" fill="${DOOR_ROWS.includes(r)?"#c0392b":"#666"}" font-weight="${DOOR_ROWS.includes(r)?700:400}">${r}</text>${DOOR_ROWS.includes(r)?`<text x="${col.D+sw+4}" y="${ry(r)+sh/2+3}" font-size="8" fill="#c0392b" font-weight="700">DOOR</text>`:""}`;
   SEATS.forEach(s=>g+=seatGlyph(col[s.c],ry(s.r),sw,sh,S[s.id]||"",s.id,interactive));
   const yb=ry(19)+sh+12;g+=`<rect x="34" y="${yb}" width="110" height="40" rx="4" fill="none" stroke="#555"/><text x="89" y="${yb+17}" text-anchor="middle" font-size="9" fill="#111">BAGG 6</text><text x="89" y="${yb+31}" text-anchor="middle" font-size="10" font-weight="700" fill="#111">${bag("6")} kg</text>
    <rect x="148" y="${yb}" width="66" height="40" rx="4" fill="none" stroke="#555"/><text x="181" y="${yb+17}" text-anchor="middle" font-size="9" fill="#111">BAGG 7</text><text x="181" y="${yb+31}" text-anchor="middle" font-size="10" font-weight="700" fill="#111">${bag("7")} kg</text>`;
@@ -355,7 +363,7 @@ function seatMap(horizontal,interactive){
  for(let r=1;r<=19;r++)g+=`<text x="${rx(r)+sw/2}" y="${(row.B+sh+row.C)/2+3}" text-anchor="middle" font-size="8">${r}</text>`;
  SEATS.forEach(s=>g+=seatGlyph(rx(s.r),row[s.c],sw,sh,S[s.id]||"",s.id,false));
  return `<svg viewBox="0 0 ${W} 190" class="seatSvgH" font-family="Arial,Helvetica,sans-serif">${g}</svg>`}
-const SEATLEG=`<div class="seatLeg"><span><svg viewBox="0 0 26 22"><rect x="1" y="1" width="24" height="20" rx="4" fill="#fff" stroke="#222"/></svg> free</span><span><svg viewBox="0 0 26 22"><rect x="1" y="1" width="24" height="20" rx="4" fill="#111"/></svg> adult</span><span><svg viewBox="0 0 26 22"><rect x="1" y="1" width="24" height="20" rx="4" fill="#111"/><circle cx="13" cy="11" r="5" fill="#fff"/></svg> adult + infant</span><span><svg viewBox="0 0 26 22"><rect x="1" y="1" width="24" height="20" rx="4" fill="#fff" stroke="#222"/><path d="M13 4L21 18L5 18Z" fill="#111"/></svg> child</span></div>`;
+const SEATLEG=`<div class="seatLeg"><span><svg viewBox="0 0 26 22"><rect x="1" y="1" width="24" height="20" rx="4" fill="#fff" stroke="#222"/></svg> free</span><span><svg viewBox="0 0 26 22"><rect x="1" y="1" width="24" height="20" rx="4" fill="#111"/></svg> adult</span><span><svg viewBox="0 0 26 22"><rect x="1" y="1" width="24" height="20" rx="4" fill="#111"/><circle cx="13" cy="11" r="5" fill="#fff"/></svg> adult + infant</span><span><svg viewBox="0 0 26 22"><rect x="1" y="1" width="24" height="20" rx="4" fill="#fff" stroke="#222"/><path d="M13 4L21 18L5 18Z" fill="#111"/></svg> child</span><span><svg viewBox="0 0 26 22"><rect x="1" y="1" width="24" height="20" rx="4" fill="#111"/><text x="13" y="16" text-anchor="middle" font-size="13" font-weight="900" fill="#fff" font-family="Arial">W</text></svg> wheelchair</span><span><svg viewBox="0 0 26 22"><rect x="1" y="1" width="24" height="20" rx="4" fill="#fff" stroke="#c0392b" stroke-width="2" stroke-dasharray="3 2"/></svg> door row</span></div>`;
 function seatPlanDoc(R){
  const up=s=>String(s||"").toUpperCase(),zc=DZ.map(([n,rows])=>[n,SEATS.filter(s=>rows.includes(s.r)&&(LS.seats||{})[s.id]).length,SEATS.filter(s=>rows.includes(s.r)).length]);
  return `<div class="lsDoc seatDoc"><pre>D O M E S T I C   A I R L I N E S   SEATING PLAN / CABIN LOAD
@@ -366,10 +374,12 @@ TRAINING ONLY - NOT FOR DISPATCH</pre>
 PAX     ${zc.map(z=>String(z[1]).padEnd(6)).join("")}${R.paxN}
 SEATS   ${zc.map(z=>String(z[2]).padEnd(6)).join("")}74
 
-PAX ADULT/CHILD/INFANT  ${R.adtN}/${R.chdN}/${R.infN}   SEATED ${R.paxN}   FREE ${74-R.paxN}${R.tp?`
+PAX ADULT/CHILD/INFANT  ${R.adtN}/${R.chdN}/${R.infN}   SEATED ${R.paxN}   FREE ${74-R.paxN}   WCHR ${R.wN}${R.tp?`
 OF WHICH TRANSIT        ${R.tp.a}/${R.tp.c}/${R.tp.i}`:""}
 BAGGAGE  HOLD 5 ${Math.round(num(LS.bag["5"]))}   HOLD 6 ${Math.round(num(LS.bag["6"]))}   HOLD 7 ${Math.round(num(LS.bag["7"]))}   KG   ${R.bagPcs+R.trPcs?(R.bagPcs+R.trPcs)+" PCS":""}
 
+DOOR ROWS ${DOOR_ROWS.join(" AND ")}: NO CHILD, NO ADULT WITH INFANT, NO WCHR
+${R.err.filter(e=>/door row|could not be placed/.test(e)).map(e=>"*** "+up(e)).join("\n")}
 PURSER ______________            CAPTAIN ______________</pre></div>`}
 function lsPrintSeats(){let pa=document.getElementById("printArea");if(!pa){pa=document.createElement("div");pa.id="printArea";document.body.appendChild(pa)}
  pa.innerHTML=seatPlanDoc(lsCalc());document.body.classList.add("printLS");
@@ -377,7 +387,7 @@ function lsPrintSeats(){let pa=document.getElementById("printArea");if(!pa){pa=d
 
 function lsDistribute(){const wb=WB(),op=parseOpsPax(LS.opsPax),ob=parseOpsBag(LS.opsBag),tp=parseOpsPax(LS.trPax),tb=parseOpsBag(LS.trBag);
  if(op||tp){const A=(op?op.a:0)+(tp?tp.a:0),C=(op?op.c:0)+(tp?tp.c:0),I=(op?op.i:0)+(tp?tp.i:0);
-  LS.seats=autoSeat(A,C,I)}
+  const Wc=Math.round(num(LS.wchr));LS.seats=autoSeat(A,C,I,Wc);LS.seatShort=LS.seats.__short;delete LS.seats.__short}
  if(ob||tb){const B={"5":0,"6":0,"7":0},cap={"5":413,"6":1724,"7":454};
   const put=(w,order)=>{for(const z of order){const room=Math.max(0,Math.min(cap[z]-B[z],z==="5"?Infinity:1724-B["6"]-B["7"]));const q=Math.min(w,room);B[z]+=q;w-=q}return w};
   let left=0;if(tb)left+=put(tb.w,["7","6","5"]);if(ob)left+=put(ob.w,["6","5","7"]);
@@ -391,6 +401,9 @@ function lsCalc(){
  R.corr=LS.corr!==false;R.ai=R.corr&&LS.ai!==""&&LS.ai!=null?num(LS.ai):ac.doi;R.kitW=R.corr?num(LS.kitW):0;R.kitI=R.corr?num(LS.kitI):0;R.obsW=LS.obs?wb.observer.kg:0;R.obsI=LS.obs?wb.observer.idx:0;
  R.dow=ac.dow+R.kitW+R.obsW;R.doi=R.ai+R.kitI+R.obsI;
  LS.seats=LS.seats||{};
+ let wN=0;SEATS.forEach(st=>{const v=LS.seats[st.id];if(v==="w")wN++;if(SPECIAL[v]&&DOOR_ROWS.includes(st.r))R.err.push(`Seat ${st.id}: ${SPECIAL[v]} not allowed in a door row (rows ${DOOR_ROWS.join(" and ")})`)});R.wN=wN;
+ if(LS.seatShort)R.err.push(`Automatic seating: ${LS.seatShort} child / infant / WCHR passenger(s) could not be placed away from the door rows — seat them by hand`);
+ if(num(LS.wchr)&&Math.round(num(LS.wchr))!==wN)R.warn.push(`WCHR seated ${wN}, OPS ${Math.round(num(LS.wchr))}`);
  let paxN=0,chdN=0,infN=0,paxI=0;SEATS.forEach(st=>{const v=LS.seats[st.id];if(!v)return;const kg=v==="c"?CHD_KG:wb.paxKg;if(v==="c")chdN++;else paxN++;if(v==="ai")infN++;paxI+=kg*rowPerKg(st.r)});
  R.zc=DZ.map(([n,rows])=>[n,SEATS.filter(st=>rows.includes(st.r)&&LS.seats[st.id]).length]);
  R.chdN=chdN;R.infN=infN;R.adtN=paxN;
@@ -464,6 +477,7 @@ function lsPage(){
  <div class="zones">
   <label class="zone wide"><span>PAX adult/child/infant</span>${inp("opsPax",LS.opsPax||"","45/10/02")}<small>adult ${wb.paxKg} · child ${CHD_KG} · infant ${INF_KG} kg</small></label>
   <label class="zone wide"><span>BAGGAGE kg/pieces</span>${inp("opsBag",LS.opsBag||"","600/40")}<small>weight / pieces → hold 6</small></label>
+  <label class="zone wide"><span>WCHR <small>wheelchair, incl. in adults</small></span>${inp("wchr",LS.wchr||"","0",'inputmode="numeric" type="number" min="0"')}<small>seated away from door rows</small></label>
   <label class="zone wide"><span>TRANSIT PAX adult/child/infant</span>${inp("trPax",LS.trPax||"","08/02/00")}<small>passengers staying on board</small></label>
   <label class="zone wide"><span>TRANSIT BAGGAGE kg/pieces</span>${inp("trBag",LS.trBag||"","200/15")}<small>weight / pieces → hold 7</small></label>
  </div>
@@ -472,7 +486,7 @@ function lsPage(){
  <h3 class="qh">Cabin seating <small>74 Y · zones 0a–0g · tap a seat to change it</small></h3>
  <div class="seatCard">${SEATLEG}<div id="seatMapBox">${seatMap(false,true)}</div>
   <div class="btnRow"><button class="btn ghost sm" id="seatClear">Clear seats</button><button class="btn ghost sm" id="seatPrint">🖨 Print seating plan</button></div>
-  <p class="src">Tap: free → adult → adult + infant → child → free. Adult ${wb.paxKg} kg, child ${CHD_KG} kg, infant ${INF_KG} kg. Each seat row uses the index per passenger of the MANEX B zone it belongs to.</p></div>
+  <p class="src"><b>Door rows ${DOOR_ROWS.join(" and ")}</b> (forward and aft door area): no child, no adult with infant, no wheelchair passenger. Tap: free → adult → adult + infant → child → wheelchair → free. Adult ${wb.paxKg} kg, child ${CHD_KG} kg, infant ${INF_KG} kg. Each seat row uses the index per passenger of the MANEX B zone it belongs to.</p></div>
  <h3 class="qh">Baggage and cargo <small>kg</small></h3>
  <div class="zones">${wb.bag.map(b=>`<label class="zone wide"><span>Zone ${esc(b.z)} · ${esc(b.name)}</span>${inp("bag."+b.z,LS.bag[b.z]||"","0",`inputmode="numeric" type="number" min="0" max="${b.max}"`)}<small>max ${b.max}</small></label>`).join("")}
   <label class="zone wide"><span>Baggage pieces</span>${inp("bagPcs",LS.bagPcs||"","0",'inputmode="numeric" type="number" min="0"')}<small>boarding baggage</small></label>
@@ -493,8 +507,8 @@ function lsPage(){
  <div class="btnRow"><button class="btn" id="lsPrint">🖨 Print loadsheet (A4)</button><button class="btn ghost" id="lsReset">Reset</button><a class="btn ghost" href="#ls-tables">Index tables</a></div>
  <p class="src">Training aid built from ${esc(wb.src)}. Uses the certified CG limits; the operational envelope on the company trim sheet is tighter. Never use for dispatch.</p>`);
  document.querySelectorAll(".lsIn").forEach(e=>{const h=()=>{const k=e.dataset.k,v=e.type==="checkbox"?e.checked:e.value;if(k.includes(".")){const[a,b]=k.split(".");(LS[a]=LS[a]||{})[b]=v}else LS[k]=v;saveLS();if(k==="corr"||k==="reg")lsPage();else lsOut()};e.oninput=h;e.onchange=h});
- $("#lsReset").onclick=()=>{LS=LS0();saveLS();lsPage()};$("#lsDist").onclick=lsDistribute;$("#seatClear").onclick=()=>{LS.seats={};saveLS();lsPage()};$("#seatPrint").onclick=lsPrintSeats;
- $("#seatMapBox").onclick=e=>{const g=e.target.closest(".st");if(!g)return;const id=g.dataset.s;LS.seats=LS.seats||{};const v=CYCLE[LS.seats[id]||""];if(v)LS.seats[id]=v;else delete LS.seats[id];saveLS();$("#seatMapBox").innerHTML=seatMap(false,true);lsOut()};$("#lsPrint").onclick=lsPrintNow;
+ $("#lsReset").onclick=()=>{LS=LS0();saveLS();lsPage()};$("#lsDist").onclick=lsDistribute;$("#seatClear").onclick=()=>{LS.seats={};LS.seatShort=0;saveLS();lsPage()};$("#seatPrint").onclick=lsPrintSeats;
+ $("#seatMapBox").onclick=e=>{const g=e.target.closest(".st");if(!g)return;const id=g.dataset.s;LS.seats=LS.seats||{};const v=CYCLE[LS.seats[id]||""];if(v)LS.seats[id]=v;else delete LS.seats[id];LS.seatShort=0;saveLS();$("#seatMapBox").innerHTML=seatMap(false,true);lsOut()};$("#lsPrint").onclick=lsPrintNow;
  lsOut();
 }
 /* printed loadsheet (one A4 page, computer-loadsheet style) */
@@ -565,7 +579,7 @@ function lsDoc(R){
  "CAPTAIN: ______________","",
  ...wrapLdm(`-${up(LS.to)||"XXXX"}.${R.tp?(R.op?R.op.a+"/"+R.op.c+"/"+R.op.i:"0/0/0"):R.adtN+"/"+R.chdN+"/"+R.infN}.T${n0(R.bagW+R.wardW)}.${wb.bag.map(b=>b.z+"/"+n0(num(LS.bag[b.z]))).join(".")}.PAX/${R.paxN}.PAD/0${R.bagPcs?".B"+R.bagPcs:""}`),
  ...(R.tp?[`-TRANSIT.${R.tp.a}/${R.tp.c}/${R.tp.i}.7/${n0(R.trBagW)}${R.trPcs?".B"+R.trPcs:""}`]:[]),
- "SI",
+ "SI"+(R.wN?"  WCHR/"+R.wN:""),
  "SERVICE WEIGHT ADJ WGT/IND",
  "ADD",
  ...(R.corr&&(R.kitW||R.kitI)?[`${L("FKT",22)}${Rt(n0(R.kitW),6)}    ${tr(R.kitI)}`]:[]),

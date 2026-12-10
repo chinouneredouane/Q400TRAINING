@@ -22,7 +22,7 @@ Offline pilot web app (PWA) for the **Dash 8-Q400 type-rating ground course** of
 - **Index tables**: all weight and index tables of the weight and balance chapter (encrypted pack).
 - Index correction (ticked by default): aircraft index + flight kit index (and weight) = corrected index; untick for the standard loadsheet.
 - OPS load message: PAX adult/child/infant (e.g. 45/10/02, child 35 kg, infant 0 kg) and BAGGAGE kg/pieces (e.g. 600/40), with one-tap distribution to cabin zones; boarding baggage → hold 6 (then 5), transit passengers entered separately with their baggage → hold 7.
-- **Seat map** (Domestic Airlines trim sheet, 74 Y, rows 1–19, zones 0a–0g): automatic seating from the OPS message, tap a seat to change it (black = adult, black with white circle = adult + infant, black triangle = child); seat-row index from the MANEX B zone tables; printable seating plan for the purser.
+- **Seat map** (Domestic Airlines trim sheet, 74 Y, rows 1–19, zones 0a–0g): automatic seating from the OPS message, tap a seat to change it (black = adult, black with white circle = adult + infant, black triangle = child); seat-row index from the MANEX B zone tables; door rows 1 and 19: no child, no adult with infant, no wheelchair passenger (automatic seating respects it, manual changes are flagged); printable seating plan for the purser.
 - Fuel index = 0 (company loadsheet): TOW and LAW index equal the ZFW index.
 
 ## System chapters
