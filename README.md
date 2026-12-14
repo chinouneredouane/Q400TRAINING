@@ -15,6 +15,13 @@ Offline pilot web app (PWA) for the **Dash 8-Q400 type-rating ground course** of
 - **Perf · Diagrams**: QRH performance charts and tables, icing pages, system schematics and annunciator pages as images (zoom, rotate).
 - Updating: devices that unlocked an older pack are asked for the crew password once more.
 
+## OFP — operational flight plan (🗺 OFP)
+- Fuel planning from **AOM chapter 5** tables: climb (types I–III, 900/850 RPM, bleed NORM/MIN), cruise (LRC, ISC, HSC, MCR), descent (types I–V), holding (final reserve and 5-min contingency) and alternate planning, all interpolated in ISA deviation, mass and flight level, with the AOM allowances.
+- City pairs, distances, take-off / en-route / destination alternates and aerodrome elevations from **OM C** (Q400 sector).
+- Route by waypoints, airways, distances and wind components; standard OFP page 1 (fuel block, weights with margins, route, alternates, profile) and nav log with ETO/ATO/EFOB/AFOB columns; A4 print.
+- ZFW taken from the loadsheet; TOF / TRIP / TAXI can be sent back to the loadsheet.
+- Checked against the AOM pre-planning trip tables (HSC and LRC, 100–1500 NM): within about 1 % on long sectors, 2–7 % higher (conservative) on very short sectors.
+
 ## Loadsheet trainer (⚖ Load)
 - OFP page 1 style: BASIC WEIGHT (DOW), EPLD, EZFW, TOF, ETOW, TRIP FUEL, ELAW with index, % MAC, limits and margins, allowed traffic load, limiting weight and underload.
 - Passengers by cabin zone (1A, 1–7), baggage zones 5/6/7, wardrobe, observer; CG envelope chart.

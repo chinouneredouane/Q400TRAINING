@@ -277,6 +277,13 @@ h2.ckT{margin:4px 0 10px;font-size:21px;line-height:1.3}
 .seatLeg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:#14181d;justify-content:center;margin:6px 0}.seatLeg span{display:flex;align-items:center;gap:5px}.seatLeg svg{width:24px;height:20px}
 .seatCard .btn.ghost{color:#14181d;border-color:#b9b19c;background:#fff}
 .seatDoc .seatPrintMap{margin:6mm 0 2mm}.seatDoc .seatSvgH{width:100%}.seatDoc .seatLeg{justify-content:flex-start;font-family:Arial,sans-serif;font-size:10pt}
+.ofpGrid label>input,.ofpGrid label>select{min-width:0;width:100%;max-width:100%;box-sizing:border-box}.ofpGrid label{min-width:0}
+.legT{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px}
+.legH,.legR{display:grid;grid-template-columns:1fr 1.3fr .9fr .8fr 32px;gap:6px;align-items:center}.legH{font-size:11px;color:var(--muted);font-weight:700;padding:0 2px 4px}
+.legR{margin:4px 0}.legR input{font:inherit;font-size:15px;background:var(--bg);border:1px solid var(--line);border-radius:7px;color:var(--text);padding:7px 6px;width:100%;box-sizing:border-box;text-transform:uppercase;min-width:0}
+.legDel{background:none;border:1px solid var(--line);border-radius:7px;color:var(--muted);height:34px;cursor:pointer}.legSum{font-size:13px;color:var(--muted);align-self:center}
+.zone select{font:inherit;font-size:15px;background:var(--bg);border:1px solid var(--line);border-radius:7px;color:var(--text);padding:7px 6px;width:100%}.chkZ span{display:flex;gap:6px;align-items:center}
+.ofpDoc pre{font-size:8.9pt}
 .macBox{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}.macBox div{background:#e9e3d1;border-radius:8px;padding:6px 8px;text-align:center}.macBox small{display:block;font-size:11px;font-weight:700}.macBox b{font-size:16px}.macBox input.mine{width:70px;font:inherit;text-align:center;border:1px solid #b9b19c;border-radius:5px;padding:2px 4px;background:#fffbe6}
 .ofpLine{margin-top:8px;font-size:12px;border-top:1px solid #b9b19c;padding-top:6px}
 .ofp .bad,.lsErr{color:#b3261e}.ofp .okm{color:#0e7a3a}.okm{color:var(--green)}.bad{color:#ff8a84}
@@ -304,7 +311,7 @@ html,body.printLS{background:#fff!important}body.printLS{padding:0!important;mar
   <button class="menuBtn" id="menuBtn" aria-label="Open chapters">☰</button>
   <h1><span>Q400</span> STATION <small>Domestic Airlines · Type Rating Ground Course</small></h1>
   <div class="prog" title="Chapters completed"><div class="bar"><i id="progBar"></i></div><span id="progTxt">0/24</span></div>
-  <nav class="tabs" aria-label="Sections"><a data-tab="course" href="#home">📖 Course</a><a data-tab="qrh" href="#qrh">⚡ QRH</a><a data-tab="ls" href="#ls">⚖ Load</a><a data-tab="mel" href="#mel">🛠 MEL</a><a data-tab="afm" href="#lib-afm">📘 AFM</a><a data-tab="aom" href="#lib-aom">📗 AOM</a><a data-tab="exam" href="#exam">✎ Exam</a></nav>
+  <nav class="tabs" aria-label="Sections"><a data-tab="course" href="#home">📖 Course</a><a data-tab="qrh" href="#qrh">⚡ QRH</a><a data-tab="ofp" href="#ofp">🗺 OFP</a><a data-tab="ls" href="#ls">⚖ Load</a><a data-tab="mel" href="#mel">🛠 MEL</a><a data-tab="afm" href="#lib-afm">📘 AFM</a><a data-tab="aom" href="#lib-aom">📗 AOM</a><a data-tab="exam" href="#exam">✎ Exam</a></nav>
   <a class="badge" id="offBadge" href="#offline" title="Offline status">Online</a>
 </header>
 <div class="scrim" id="scrim"></div>
@@ -314,7 +321,7 @@ html,body.printLS{background:#fff!important}body.printLS{padding:0!important;mar
 </div>
 <nav class="bottom" aria-label="Sections"><a data-tab="course" href="#home"><span>📖</span>Course</a><a data-tab="qrh" href="#qrh"><span>⚡</span>QRH</a><a data-tab="mel" href="#mel"><span>🛠</span>MEL</a><a data-tab="afm" href="#lib-afm"><span>📘</span>AFM</a><a data-tab="aom" href="#lib-aom"><span>📗</span>AOM</a><a data-tab="exam" href="#exam"><span>✎</span>Exam</a></nav>
 <script src="files.js"></script>
-<script src="station.js"></script>
+<script src="station.js"></script><script src="ofp.js"></script>
 <script src="app.js"></script>
 <script src="data/ch01.js"></script>
 <script src="data/ch02.js"></script>

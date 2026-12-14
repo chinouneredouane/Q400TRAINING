@@ -4,6 +4,7 @@ self.Q4FILES = [
   "./index.html",
   "./app.js",
   "./station.js",
+  "./ofp.js",
   "./pack.enc",
   "./files.js",
   "./manifest.webmanifest",

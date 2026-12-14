@@ -182,8 +182,8 @@ function wireSearch(inp,out,only){
   out.querySelectorAll("a[data-hl]").forEach(a=>a.onclick=()=>{pendingHL=a.dataset.hl})},250)};
 }
 function unlockPage(){
- const old=PACK.data&&(!PACK.data.qrh||!PACK.data.sysimg||!PACK.data.wb);
- render(crumbs([["Unlock manuals"]])+`<h2>Unlock the manuals</h2>${old?`<div class="lockBox"><div class="bigIcon">⬆️</div><h3>Update available</h3><p>The QRH, system diagrams and loadsheet trainer were added. Enter the crew password once more to update the manuals on this device.</p>${unlockForm()}</div>`:PACK.data?`<div class="card"><h3>✓ Manuals unlocked on this device</h3><p>QRH, MEL guide, AFM, AOM, MEL Procedures and system diagrams work offline.</p><div class="btnRow"><a class="btn" href="#qrh">QRH</a><a class="btn ghost" href="#mel">MEL guide</a><a class="btn ghost" href="#lib">Library</a></div></div>`:locked("The AFM, AOM and MEL")}`,unlockPage);
+ const old=PACK.data&&(!PACK.data.qrh||!PACK.data.sysimg||!PACK.data.wb||!PACK.data.ofp);
+ render(crumbs([["Unlock manuals"]])+`<h2>Unlock the manuals</h2>${old?`<div class="lockBox"><div class="bigIcon">⬆️</div><h3>Update available</h3><p>The QRH, system diagrams, loadsheet and OFP were added. Enter the crew password once more to update the manuals on this device.</p>${unlockForm()}</div>`:PACK.data?`<div class="card"><h3>✓ Manuals unlocked on this device</h3><p>QRH, MEL guide, AFM, AOM, MEL Procedures and system diagrams work offline.</p><div class="btnRow"><a class="btn" href="#qrh">QRH</a><a class="btn ghost" href="#mel">MEL guide</a><a class="btn ghost" href="#lib">Library</a></div></div>`:locked("The AFM, AOM and MEL")}`,unlockPage);
 }
 /* ---------- QRH ---------- */
 const QUICK=["ENGINE FAILURE/FIRE/SHUTDOWN","ENGINE FIRE (On Ground)","EVACUATION","RAPID DEPRESSURIZATION","\"SMOKE\"","SMOKE or FUMES REMOVAL","PROPELLER OVERSPEED","ROLL CONTROL JAM","PITCH CONTROL JAM","ENGINE AIRSTART","LOSS OF GENERATED POWER","EMERGENCY LANDING","FORCED LANDING","ALTERNATE LANDING GEAR EXTENSION"];
@@ -636,6 +636,10 @@ function lsTables(){
  <h3 class="qh">Baggage zones — index change</h3>${t(wb.bag.flatMap(b=>["Zone "+b.z+" kg","Index"]),bagRows)}<p class="src">${esc(wb.bag.map(b=>"Zone "+b.z+": "+b.name+", max "+b.max+" kg").join(" · "))}. ${esc(wb.bagRule)}.</p>
  <h3 class="qh">Wardrobe and observer</h3>${t(["Wardrobe kg","Index"],wb.wardrobe.t.map(r=>[r[0],r[1].toFixed(1)]))}${t(["Observer kg","Index"],[[wb.observer.kg,wb.observer.idx.toFixed(1)]])}
  <h3 class="qh">Other compartment limits</h3>${t(["Item","Max kg"],wb.compLimits.map(r=>[esc(r[0]),r[1]]))}<p class="src">${esc(wb.lmc)}.</p>`)}
+function printHTML(html){let pa=document.getElementById("printArea");if(!pa){pa=document.createElement("div");pa.id="printArea";document.body.appendChild(pa)}
+ pa.innerHTML=html;document.body.classList.add("printLS");const done=()=>{document.body.classList.remove("printLS");pa.innerHTML="";window.removeEventListener("afterprint",done)};window.addEventListener("afterprint",done);setTimeout(()=>window.print(),60)}
+const HELP={render:(h)=>render(h),crumbs:(c)=>crumbs(c),esc:(x)=>esc(x),locked:(n)=>locked(n),unlockForm:()=>unlockForm(),pack:()=>PACK.data,
+ lsCalc:()=>{try{return WB()?lsCalc():null}catch(e){return null}},lsSet:(o)=>{Object.assign(LS,o);saveLS()},printHTML};
 /* ---------- public API used by app.js ---------- */
 window.Q4S={
  ready:loadPack,
@@ -646,6 +650,7 @@ window.Q4S={
   if((m=/^mel-(\d{2})-(\d+)$/.exec(h))){melItem(m[1],+m[2]);return true}
   if(h==="lib"){libHome();return true}
   if(h==="unlock"){unlockPage();return true}
+  if(window.Q4OFP&&Q4OFP.route(h))return true;
   if(h==="ls"){lsPage();return true}
   if(h==="ls-tables"){lsTables();return true}
   if(h==="qrh"){qrhHome();return true}
@@ -664,6 +669,7 @@ window.Q4S={
   return false},
  find(term){return PACK.data?searchManuals(term,null).slice(0,30):[]},
  qrhFind,
+ _h:HELP,
  chapterExtras,
  hasQRH:()=>!!qrh(),
  setHL(t){pendingHL=t}
