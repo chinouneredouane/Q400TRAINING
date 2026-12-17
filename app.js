@@ -29,7 +29,7 @@ window.Q4={
   CH.forEach(c=>{c.qrh=c.qrh||QS[c.n]||[]});
   buildNav();progress();
   window.addEventListener("hashchange",route);
-  window.addEventListener("packchange",()=>{buildNav();const h=location.hash.slice(1);if(/^(ofp|ls|qrh|sys-|ch-|mel|lib|unlock|home|search-)/.test(h)||!h)route()});
+  window.addEventListener("packchange",()=>{buildNav();const h=location.hash.slice(1);if(/^(opt|ofp|ls|qrh|sys-|ch-|mel|lib|unlock|home|search-)/.test(h)||!h)route()});
   (window.Q4S?Q4S.ready():Promise.resolve()).finally(route);
   $("#menuBtn").onclick=()=>toggleNav(true);$("#scrim").onclick=()=>toggleNav(false);
   offline();
@@ -46,6 +46,7 @@ function buildNav(){
  <a class="navItem" href="#qrh" data-r="qrh"><span class="navNum">⚡</span><span>Non-normal checklists<small>Quick action, all QRH sections</small></span></a>
  <a class="navItem" href="#qrh-normal" data-r="qrh-normal"><span class="navNum">✅</span><span>Normal checklists<small>Cockpit preparation to shutdown</small></span></a>
  <a class="navItem" href="#qrh-ref" data-r="qrh-ref"><span class="navNum">📈</span><span>Performance · Diagrams<small>QRH charts, schematics, annunciators</small></span></a>
+ <a class="navItem" href="#opt" data-r="opt"><span class="navNum">🛫</span><span>OPT performance<small>Masse, loadsheet, torque ATM, décollage, atterrissage</small></span></a>
  <a class="navItem" href="#ofp" data-r="ofp"><span class="navNum">🗺</span><span>OFP flight plan<small>Fuel, nav log, OM C routes</small></span></a>
  <a class="navItem" href="#ls" data-r="ls"><span class="navNum">⚖</span><span>Loadsheet trainer<small>DOW, EZFW, ETOW, ELAW, CG</small></span></a>
  <div class="navSec">Manuals ${un?"":"🔒"}</div>
@@ -69,9 +70,9 @@ function progress(){const d=CH.filter(c=>done(c.n)).length;$("#progBar").style.w
 function route(){
  const h=decodeURIComponent(location.hash.slice(1)||"home");toggleNav(false);
  let m;document.onkeydown=null;
- const sec=/^ofp/.test(h)?"ofp":/^ls/.test(h)?"ls":/^qrh/.test(h)?"qrh":/^lib-afm/.test(h)?"afm":/^lib-aom/.test(h)?"aom":/^(mel|lib-melp)/.test(h)?"mel":/^(lib|unlock)/.test(h)?"lib":h==="exam"?"exam":h==="offline"?"offline":"course";
+ const sec=/^opt/.test(h)?"opt":/^ofp/.test(h)?"ofp":/^ls/.test(h)?"ls":/^qrh/.test(h)?"qrh":/^lib-afm/.test(h)?"afm":/^lib-aom/.test(h)?"aom":/^(mel|lib-melp)/.test(h)?"mel":/^(lib|unlock)/.test(h)?"lib":h==="exam"?"exam":h==="offline"?"offline":"course";
  document.querySelectorAll("[data-tab]").forEach(t=>t.classList.toggle("on",t.dataset.tab===sec));
- if(window.Q4S&&Q4S.route(h)){const mm=/^lib-(afm|aom|melp)/.exec(h);markNav(mm?"lib-"+mm[1]:/^qrh-(normal|nc-)/.test(h)?"qrh-normal":/^qrh-(ref|img)/.test(h)?"qrh-ref":/^qrh/.test(h)?"qrh":/^ls/.test(h)?"ls":/^ofp/.test(h)?"ofp":h.replace(/^mel-.*/,"mel"));return}
+ if(window.Q4S&&Q4S.route(h)){const mm=/^lib-(afm|aom|melp)/.exec(h);markNav(mm?"lib-"+mm[1]:/^qrh-(normal|nc-)/.test(h)?"qrh-normal":/^qrh-(ref|img)/.test(h)?"qrh-ref":/^qrh/.test(h)?"qrh":/^ls/.test(h)?"ls":/^ofp/.test(h)?"ofp":/^opt/.test(h)?"opt":h.replace(/^mel-.*/,"mel"));return}
  if((m=/^ch-(\d+)$/.exec(h)))chapter(+m[1]);
  else if((m=/^quiz-(\d+)$/.exec(h)))quiz(+m[1]);
  else if(h==="exam")exam();
@@ -86,7 +87,7 @@ const NOTICE=`<div class="notice">Training material only — not for operational
 
 function home(){
  const d=CH.filter(c=>done(c.n)).length;
- let h=`<div class="quick top4"><a href="#qrh" class="qa qrhq"><span>⚡</span><b>QRH</b><small>Non-normal checklists</small></a><a href="#qrh-normal" class="qa"><span>✅</span><b>Normal checklists</b><small>Tick as you go</small></a><a href="#ofp" class="qa"><span>🗺</span><b>OFP</b><small>Flight plan and fuel</small></a><a href="#ls" class="qa"><span>⚖</span><b>Loadsheet</b><small>Check your loading</small></a><a href="#mel" class="qa"><span>🛠</span><b>MEL</b><small>Find an item, check dispatch</small></a><a href="#lib-afm" class="qa"><span>📘</span><b>AFM</b><small>Airplane Flight Manual</small></a><a href="#lib-aom" class="qa"><span>📗</span><b>AOM</b><small>Operating Manual</small></a><a href="#lib" class="qa"><span>📚</span><b>Library</b><small>Search all manuals</small></a></div>
+ let h=`<div class="quick top4"><a href="#qrh" class="qa qrhq"><span>⚡</span><b>QRH</b><small>Non-normal checklists</small></a><a href="#qrh-normal" class="qa"><span>✅</span><b>Normal checklists</b><small>Tick as you go</small></a><a href="#opt" class="qa"><span>🛫</span><b>OPT</b><small>Performance and loadsheet</small></a><a href="#ofp" class="qa"><span>🗺</span><b>OFP</b><small>Flight plan and fuel</small></a><a href="#ls" class="qa"><span>⚖</span><b>Loadsheet</b><small>Check your loading</small></a><a href="#mel" class="qa"><span>🛠</span><b>MEL</b><small>Find an item, check dispatch</small></a><a href="#lib-afm" class="qa"><span>📘</span><b>AFM</b><small>Airplane Flight Manual</small></a><a href="#lib-aom" class="qa"><span>📗</span><b>AOM</b><small>Operating Manual</small></a><a href="#lib" class="qa"><span>📚</span><b>Library</b><small>Search all manuals</small></a></div>
  ${window.Q4S&&!Q4S.has()?`<div class="notice" style="color:var(--text)">🔒 QRH, MEL, AFM and AOM open with the crew password (once per device). <a href="#unlock">Unlock now →</a></div>`:""}
  <div class="hero"><div class="ata">DASH 8-Q400 · TYPE RATING GROUND COURSE</div><h2>Q400 STATION</h2>
  <p style="margin:6px 0 0;color:#c9d4df">${CH.length} chapters covering the aircraft, every system, performance and limitations. Read the notes, learn the <b>key to keep</b> points, then pass each chapter check (${PASS*100}%). Progress is saved on this device and everything works offline once loaded.</p>

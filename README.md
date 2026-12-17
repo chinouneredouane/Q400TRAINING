@@ -15,6 +15,13 @@ Offline pilot web app (PWA) for the **Dash 8-Q400 type-rating ground course** of
 - **Perf · Diagrams**: QRH performance charts and tables, icing pages, system schematics and annunciator pages as images (zoom, rotate).
 - Updating: devices that unlocked an older pack are asked for the crew password once more.
 
+## OPT — Q400 performance (🛫 OPT)
+- Same organisation as the crew "Dash8-Q400 Performance Tool": tabs **Masse · Loadsheet · Torque · Décollage · Atterrissage**, Domestic Airlines header.
+- Masses come from the Q400 STATION loadsheet (same data on both pages): quick entry (TOF, délestage, taxi, PAX, bagages, transit, WCHR), corrected basic weight, ZFW / TOW / LW, MAC, underload.
+- Départ / Destination aerodromes from OM C (elevation and runway length filled in).
+- Torque ATM (assumed temperature, 90 % floor), runway mass limit (ASDA/TODA, flaps 5/10/15), take-off and landing speeds, landing distance ×1.15 — same tables and method as the crew tool (results checked identical).
+- Loadsheet tab = the full loadsheet (seat map, holds, index, CG graph, print).
+
 ## OFP — operational flight plan (🗺 OFP)
 - Fuel planning from **AOM chapter 5** tables: climb (types I–III, 900/850 RPM, bleed NORM/MIN), cruise (LRC, ISC, HSC, MCR), descent (types I–V), holding (final reserve and 5-min contingency) and alternate planning, all interpolated in ISA deviation, mass and flight level, with the AOM allowances.
 - City pairs, distances, take-off / en-route / destination alternates and aerodrome elevations from **OM C** (Q400 sector).

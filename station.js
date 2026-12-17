@@ -182,8 +182,8 @@ function wireSearch(inp,out,only){
   out.querySelectorAll("a[data-hl]").forEach(a=>a.onclick=()=>{pendingHL=a.dataset.hl})},250)};
 }
 function unlockPage(){
- const old=PACK.data&&(!PACK.data.qrh||!PACK.data.sysimg||!PACK.data.wb||!PACK.data.ofp);
- render(crumbs([["Unlock manuals"]])+`<h2>Unlock the manuals</h2>${old?`<div class="lockBox"><div class="bigIcon">⬆️</div><h3>Update available</h3><p>The QRH, system diagrams, loadsheet and OFP were added. Enter the crew password once more to update the manuals on this device.</p>${unlockForm()}</div>`:PACK.data?`<div class="card"><h3>✓ Manuals unlocked on this device</h3><p>QRH, MEL guide, AFM, AOM, MEL Procedures and system diagrams work offline.</p><div class="btnRow"><a class="btn" href="#qrh">QRH</a><a class="btn ghost" href="#mel">MEL guide</a><a class="btn ghost" href="#lib">Library</a></div></div>`:locked("The AFM, AOM and MEL")}`,unlockPage);
+ const old=PACK.data&&(!PACK.data.qrh||!PACK.data.sysimg||!PACK.data.wb||!PACK.data.ofp||!PACK.data.opt);
+ render(crumbs([["Unlock manuals"]])+`<h2>Unlock the manuals</h2>${old?`<div class="lockBox"><div class="bigIcon">⬆️</div><h3>Update available</h3><p>The QRH, system diagrams, loadsheet, OFP and OPT were added. Enter the crew password once more to update the manuals on this device.</p>${unlockForm()}</div>`:PACK.data?`<div class="card"><h3>✓ Manuals unlocked on this device</h3><p>QRH, MEL guide, AFM, AOM, MEL Procedures and system diagrams work offline.</p><div class="btnRow"><a class="btn" href="#qrh">QRH</a><a class="btn ghost" href="#mel">MEL guide</a><a class="btn ghost" href="#lib">Library</a></div></div>`:locked("The AFM, AOM and MEL")}`,unlockPage);
 }
 /* ---------- QRH ---------- */
 const QUICK=["ENGINE FAILURE/FIRE/SHUTDOWN","ENGINE FIRE (On Ground)","EVACUATION","RAPID DEPRESSURIZATION","\"SMOKE\"","SMOKE or FUMES REMOVAL","PROPELLER OVERSPEED","ROLL CONTROL JAM","PITCH CONTROL JAM","ENGINE AIRSTART","LOSS OF GENERATED POWER","EMERGENCY LANDING","FORCED LANDING","ALTERNATE LANDING GEAR EXTENSION"];
@@ -389,7 +389,7 @@ function lsPrintSeats(){let pa=document.getElementById("printArea");if(!pa){pa=d
  pa.innerHTML=seatPlanDoc(lsCalc());document.body.classList.add("printLS");
  const done=()=>{document.body.classList.remove("printLS");pa.innerHTML="";window.removeEventListener("afterprint",done)};window.addEventListener("afterprint",done);setTimeout(()=>window.print(),60)}
 
-function lsDistribute(){const wb=WB(),op=parseOpsPax(LS.opsPax),ob=parseOpsBag(LS.opsBag),tp=parseOpsPax(LS.trPax),tb=parseOpsBag(LS.trBag);
+function lsDistribute(noRender){const wb=WB(),op=parseOpsPax(LS.opsPax),ob=parseOpsBag(LS.opsBag),tp=parseOpsPax(LS.trPax),tb=parseOpsBag(LS.trBag);
  if(op||tp){const A=(op?op.a:0)+(tp?tp.a:0),C=(op?op.c:0)+(tp?tp.c:0),I=(op?op.i:0)+(tp?tp.i:0);
   const Wc=Math.round(num(LS.wchr));LS.seats=autoSeat(A,C,I,Wc);LS.seatShort=LS.seats.__short;delete LS.seats.__short}
  if(ob||tb){const B={"5":0,"6":0,"7":0},cap={"5":413,"6":1724,"7":454};
@@ -397,7 +397,7 @@ function lsDistribute(){const wb=WB(),op=parseOpsPax(LS.opsPax),ob=parseOpsBag(L
   let left=0;if(tb)left+=put(tb.w,["7","6","5"]);if(ob)left+=put(ob.w,["6","5","7"]);
   LS.bag={};for(const z in B)LS.bag[z]=B[z]?String(B[z]):"";
   if(ob)LS.bagPcs=String(ob.p||"");if(tb)LS.trPcs=String(tb.p||"")}
- saveLS();lsPage()}
+ saveLS();if(noRender!==true)lsPage()}
 function macOf(W,I){const f=WB().formula;const arm=f.ref+(I-f.K)*f.C/W;return (arm-f.lemac)/f.mac*100}
 function fwdLim(W){const a=WB().cg.fwd;for(let i=1;i<a.length;i++)if(W<=a[i][0])return a[i-1][1]+(a[i][1]-a[i-1][1])*(W-a[i-1][0])/(a[i][0]-a[i-1][0]);return a[a.length-1][1]}
 function lsCalc(){
@@ -455,13 +455,15 @@ function lsChart(R){
  return `<svg viewBox="0 0 ${w} ${h}" class="cgChart" role="img" aria-label="Centre of gravity envelope">${g.join("")}<polygon points="${env.map(p=>x(p[0])+","+y(p[1])).join(" ")}" class="env"/>${lim}
  <text x="${x(25)}" y="${y(W1)+12}" class="tx" text-anchor="middle">% MAC</text><text x="6" y="${y(W1)+4}" class="tx">t</text>
  ${pts.map(p=>`<circle cx="${x(p[2])}" cy="${y(p[1])}" r="5" fill="${p[3]}"/><text x="${x(p[2])+8}" y="${y(p[1])+4}" class="tx" style="fill:${p[3]};font-weight:700">${p[0]}</text>`).join("")}</svg>`}
+let LS_TARGET=null;
+function lsRender(html){if(LS_TARGET&&LS_TARGET.isConnected){LS_TARGET.innerHTML=`<div class="lsEmbed">${html}</div>`;wireUnlock()}else{LS_TARGET=null;render(html)}}
 function lsPage(){
- if(!PACK.data){render(crumbs([["Loadsheet"]])+`<h2>Loadsheet trainer</h2>`+locked("The loadsheet trainer"));return}
- if(!WB()){render(crumbs([["Loadsheet"]])+`<h2>Loadsheet trainer</h2><div class="lockBox"><div class="bigIcon">⬆️</div><h3>New: loadsheet trainer</h3><p>Enter the crew password once more to update the manuals on this device.</p>${unlockForm()}</div>`);return}
+ if(!PACK.data){lsRender(crumbs([["Loadsheet"]])+`<h2>Loadsheet trainer</h2>`+locked("The loadsheet trainer"));return}
+ if(!WB()){lsRender(crumbs([["Loadsheet"]])+`<h2>Loadsheet trainer</h2><div class="lockBox"><div class="bigIcon">⬆️</div><h3>New: loadsheet trainer</h3><p>Enter the crew password once more to update the manuals on this device.</p>${unlockForm()}</div>`);return}
  const wb=WB();
  if(ACX[acReg()])acLoad();else if(LS.bw||LS.ai||LS.kitW||LS.kitI)acSave();
  const inp=(id,v,ph,extra="")=>`<input class="lsIn" data-k="${id}" value="${esc(v)}" placeholder="${esc(ph||"")}" ${extra}>`;
- render(crumbs([["Loadsheet"]])+`<div class="ata">LOADSHEET · TRAINING ONLY · ${esc(wb.src)}</div><h2>Loadsheet trainer</h2>
+ lsRender(crumbs([["Loadsheet"]])+`<div class="ata">LOADSHEET · TRAINING ONLY · ${esc(wb.src)}</div><h2>Loadsheet trainer</h2>
  <div class="qtabs"><a href="#ls" class="on">Loadsheet</a><a href="#ls-tables">Index tables</a></div>
  <div class="ofp" id="ofpHead">
   <div class="ofpTop"><b>DOMESTIC AIRLINES</b><span>LOADSHEET / OFP PAGE 1</span><i>TRAINING ONLY</i></div>
@@ -519,7 +521,7 @@ function lsPage(){
  const regAtRender=acReg();
  document.querySelectorAll(".lsIn").forEach(e=>{const h=()=>{const k=e.dataset.k,v=e.type==="checkbox"?e.checked:e.value;if(!e.isConnected||((k==="bw"||k==="ai"||k==="kitW"||k==="kitI")&&acReg()!==regAtRender))return;if(k.includes(".")){const[a,b]=k.split(".");(LS[a]=LS[a]||{})[b]=v}else LS[k]=v;if(k==="bw"||k==="ai"||k==="kitW"||k==="kitI"){acSave();const a=document.getElementById("acSaved");if(a)a.textContent=`💾 Saved for ${acReg()} on this device (${ACX[acReg()].t} UTC) — used again next time this aircraft is chosen.`}
  if(k==="reg")acLoad();saveLS();if(k==="corr"||k==="reg")lsPage();else lsOut()};e.oninput=h;e.onchange=h});
- $("#lsReset").onclick=()=>{const reg=LS.reg,corr=LS.corr;LS=LS0();LS.reg=reg;LS.corr=corr;acLoad();saveLS();lsPage()};$("#lsDist").onclick=lsDistribute;$("#seatClear").onclick=()=>{LS.seats={};LS.seatShort=0;saveLS();lsPage()};$("#seatPrint").onclick=lsPrintSeats;
+ $("#lsReset").onclick=()=>{const reg=LS.reg,corr=LS.corr;LS=LS0();LS.reg=reg;LS.corr=corr;acLoad();saveLS();lsPage()};$("#lsDist").onclick=()=>lsDistribute();$("#seatClear").onclick=()=>{LS.seats={};LS.seatShort=0;saveLS();lsPage()};$("#seatPrint").onclick=lsPrintSeats;
  $("#seatMapBox").onclick=e=>{const g=e.target.closest(".st");if(!g)return;const id=g.dataset.s;LS.seats=LS.seats||{};const v=CYCLE[LS.seats[id]||""];if(v)LS.seats[id]=v;else delete LS.seats[id];LS.seatShort=0;saveLS();$("#seatMapBox").innerHTML=seatMap(false,true);lsOut()};$("#lsPrint").onclick=lsPrintNow;
  lsOut();
 }
@@ -651,7 +653,8 @@ function lsTables(){
 function printHTML(html){let pa=document.getElementById("printArea");if(!pa){pa=document.createElement("div");pa.id="printArea";document.body.appendChild(pa)}
  pa.innerHTML=html;document.body.classList.add("printLS");const done=()=>{document.body.classList.remove("printLS");pa.innerHTML="";window.removeEventListener("afterprint",done)};window.addEventListener("afterprint",done);setTimeout(()=>window.print(),60)}
 const HELP={render:(h)=>render(h),crumbs:(c)=>crumbs(c),esc:(x)=>esc(x),locked:(n)=>locked(n),unlockForm:()=>unlockForm(),pack:()=>PACK.data,
- lsCalc:()=>{try{return WB()?lsCalc():null}catch(e){return null}},lsSet:(o)=>{Object.assign(LS,o);saveLS()},printHTML};
+ lsCalc:()=>{try{return WB()?lsCalc():null}catch(e){return null}},lsSet:(o)=>{Object.assign(LS,o);saveLS()},printHTML,
+ ls:()=>LS,lsInto:(el)=>{LS_TARGET=el;lsPage()},lsRelease:()=>{LS_TARGET=null},lsAuto:()=>lsDistribute(true),wireUnlock:()=>wireUnlock()};
 /* ---------- public API used by app.js ---------- */
 window.Q4S={
  ready:loadPack,
@@ -663,7 +666,8 @@ window.Q4S={
   if(h==="lib"){libHome();return true}
   if(h==="unlock"){unlockPage();return true}
   if(window.Q4OFP&&Q4OFP.route(h))return true;
-  if(h==="ls"){lsPage();return true}
+  if(window.Q4OPT&&Q4OPT.route(h))return true;
+  if(h==="ls"){LS_TARGET=null;lsPage();return true}
   if(h==="ls-tables"){lsTables();return true}
   if(h==="qrh"){qrhHome();return true}
   if(h==="qrh-normal"){qrhNormal(null);return true}
