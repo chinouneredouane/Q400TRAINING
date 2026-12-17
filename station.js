@@ -653,7 +653,7 @@ function lsTables(){
 function printHTML(html){let pa=document.getElementById("printArea");if(!pa){pa=document.createElement("div");pa.id="printArea";document.body.appendChild(pa)}
  pa.innerHTML=html;document.body.classList.add("printLS");const done=()=>{document.body.classList.remove("printLS");pa.innerHTML="";window.removeEventListener("afterprint",done)};window.addEventListener("afterprint",done);setTimeout(()=>window.print(),60)}
 const HELP={render:(h)=>render(h),crumbs:(c)=>crumbs(c),esc:(x)=>esc(x),locked:(n)=>locked(n),unlockForm:()=>unlockForm(),pack:()=>PACK.data,
- lsCalc:()=>{try{return WB()?lsCalc():null}catch(e){return null}},lsSet:(o)=>{Object.assign(LS,o);saveLS()},printHTML,
+ lsCalc:()=>{try{return WB()?lsCalc():null}catch(e){return null}},lsSet:(o)=>{Object.assign(LS,o);saveLS()},lsReg:(i)=>{LS.reg=String(i);acLoad();saveLS()},fleet:()=>{const w=WB();return w?w.fleet:[]},printHTML,
  ls:()=>LS,lsInto:(el)=>{LS_TARGET=el;lsPage()},lsRelease:()=>{LS_TARGET=null},lsAuto:()=>lsDistribute(true),wireUnlock:()=>wireUnlock()};
 /* ---------- public API used by app.js ---------- */
 window.Q4S={

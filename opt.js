@@ -49,6 +49,7 @@ function page(){
  <nav class="optNav">${tabs.map((t,i)=>`<button data-t="${i}" class="${O.tab===i?"on":""}">${t}</button>`).join("")}</nav>
  <section class="optGrid ${O.tab===0?"":"hidden"}" data-s="0">
   <div class="optCard"><h3>Charge</h3>
+   <div class="row3"><div><label>Vol</label>${I("flt",L.flt,'placeholder="DAH1234" autocapitalize="characters"')}</div><div><label>Date</label>${I("date",L.date,'placeholder="18DEC" autocapitalize="characters"')}</div><div><label>Avion</label><select id="oReg">${h.fleet().map((f,i)=>`<option value="${i}" ${+L.reg===i?"selected":""}>${esc(f.reg)}</option>`).join("")}</select></div></div>
    <label>Masse de base corrigée (kg) <small>— loadsheet</small></label><div class="roVal" id="oBase">—</div>
    <div class="row3"><div><label>TOF</label>${I("tof",L.tof,'inputmode="numeric"')}</div><div><label>Délestage</label>${I("trip",L.trip,'inputmode="numeric"')}</div><div><label>Taxi</label>${I("taxi",L.taxi,'inputmode="numeric"')}</div></div>
    <div class="row2"><div><label>PAX ad/enf/bébé</label>${I("opsPax",L.opsPax,'placeholder="45/10/02"')}</div><div><label>Bagages kg/pcs <small>→ 6</small></label>${I("opsBag",L.opsBag,'placeholder="600/40"')}</div></div>
@@ -81,26 +82,36 @@ function page(){
  </div></div>`);
  const root=document.querySelector(".optApp");
  root.querySelectorAll(".optNav button,[data-t].ghostBtn").forEach(b=>b.onclick=()=>show(+b.dataset.t));
- root.querySelectorAll("[data-l]").forEach(e=>e.oninput=()=>{h.lsSet({[e.dataset.l]:e.value});});
+ root.querySelectorAll("[data-l]").forEach(e=>e.oninput=()=>{h.lsSet({[e.dataset.l]:e.value});later(LOADK.includes(e.dataset.l))});
+ document.getElementById("oReg").onchange=e=>{h.lsReg(e.target.value);calcAll(false)};
  root.querySelectorAll("[data-o]").forEach(e=>{const f=typing=>{const k=e.dataset.o;if(String(O[k])===e.value&&!typing)return;O[k]=e.value;
   if(k==="depAp"){setAp("dep",e.value);root.querySelector('[data-o="elev"]').value=O.elev;root.querySelector('[data-o="lda"]').value=O.lda;root.querySelector('[data-o="dFlaps"]').value=O.dFlaps}
   if(k==="arrAp"){setAp("arr",e.value);root.querySelector('[data-o="lElev"]').value=O.lElev;root.querySelector('[data-o="lLda"]').value=O.lLda==null?"":O.lLda}
   if(k==="lda"&&typing){O.dFlaps=n(O.lda)<2500?"10":"5";root.querySelector('[data-o="dFlaps"]').value=O.dFlaps}
   save();perfOnly()};e.oninput=()=>f(e.tagName!=="SELECT");e.onchange=()=>f(false)});
- document.getElementById("oCalc").onclick=()=>{calcAll(true)};
+ document.getElementById("oCalc").onclick=()=>{clearTimeout(TMR);calcAll(true);const m=document.getElementById("mout");if(m)m.scrollIntoView({behavior:"smooth",block:"start"})};
  if(O.tab===1)h.lsInto(document.getElementById("lsHost"));
  calcAll(false);
 }
-function setAp(which,icao){const p=H().pack();const a=p.ofp&&p.ofp.omc.airports[icao];if(which==="dep"){O.depAp=icao;if(a){if(a.elev!=null)O.elev=a.elev;if(a.rwy)O.lda=a.rwy;O.dFlaps=n(O.lda)<2500?"10":"5"}}else{O.arrAp=icao;if(a&&a.elev!=null)O.lElev=a.elev;if(a&&a.rwy)O.lLda=a.rwy}save()}
+function setAp(which,icao){const p=H().pack();const a=p.ofp&&p.ofp.omc.airports[icao];if(which==="dep"){O.depAp=icao;if(icao)H().lsSet({from:icao});if(a){if(a.elev!=null)O.elev=a.elev;if(a.rwy)O.lda=a.rwy;O.dFlaps=n(O.lda)<2500?"10":"5"}}else{O.arrAp=icao;if(icao)H().lsSet({to:icao});if(a&&a.elev!=null)O.lElev=a.elev;if(a&&a.rwy)O.lLda=a.rwy}save()}
 function show(i){O.tab=i;save();const root=document.querySelector(".optApp");if(!root)return;
  root.querySelectorAll(".optNav button").forEach(b=>b.classList.toggle("on",+b.dataset.t===i));
  root.querySelectorAll("section[data-s]").forEach(s=>s.classList.toggle("hidden",+s.dataset.s!==i));
  if(i===1)H().lsInto(document.getElementById("lsHost"));else{H().lsRelease();calcAll(false)}
  window.scrollTo(0,0)}
+const LOADK=["opsPax","opsBag","trPax","trBag","wchr"];let TMR=0,LOADDIRTY=false;
+function later(load){if(load)LOADDIRTY=true;clearTimeout(TMR);TMR=setTimeout(()=>{calcAll(LOADDIRTY);LOADDIRTY=false},450)}
+/* copy the Masse entries into the loadsheet and run it: seats, holds, index, CG */
+function syncLS(){const h=H(),L=h.ls(),up={};
+ if(O.depAp)up.from=O.depAp;if(O.arrAp)up.to=O.arrAp;h.lsSet(up);
+ const pax=(L.opsPax||"").trim()||(L.trPax||"").trim(),bag=(L.opsBag||"").trim()||(L.trBag||"").trim();
+ if(pax||bag)h.lsAuto();
+ if(!pax)h.lsSet({seats:{},seatShort:0});
+ if(!bag)h.lsSet({bag:{},bagPcs:"",trPcs:""})}
 function perfOnly(){if(S.tow)calcPerf()}
 function calcAll(dist){
  const h=H(),L=h.ls();
- if(dist){const seated=Object.keys(L.seats||{}).length;if(L.opsPax||L.trPax||L.opsBag||L.trBag)h.lsAuto()}
+ if(dist)syncLS();
  const R=h.lsCalc();if(!R)return;
  S={zfw:R.ezfw,tow:R.etow,lw:R.elaw,deload:R.trip};
  const b=document.getElementById("oBase");if(b)b.innerHTML=`<b>${kg(R.dow)}</b> kg <small>(${esc(R.ac.reg)}${R.corr?" · corrigée":""})</small>`;
@@ -108,8 +119,17 @@ function calcAll(dist){
  const mo=document.getElementById("mout");
  if(mo){mo.className=""}
  if(mo)mo.innerHTML=`<div class="kpis">${kpi("ZFW",kg(R.ezfw),"kg",R.ezfw>M.zfw,"max "+kg(M.zfw)+" kg")}${kpi("TOW · décollage",kg(R.etow),"kg",R.etow>R.mtow,"max "+kg(R.mtow)+" kg",true)}${kpi("LW · atterrissage",kg(R.elaw),"kg",R.elaw>R.mlw,"max "+kg(R.mlw)+" kg")}
-  ${kpi("Délestage",kg(R.trip),"kg",false,"")}${kpi("MAC ZFW / TOW",fmt(R.zmac)+" / "+fmt(R.tmac),"%",false,"limites "+fmt(13.8)+"–36 %")}${kpi("TOB",tob,"",false,`${R.adtN}/${R.chdN}/${R.infN}`)}${kpi("POB",tob+4,"",false,"TOB + 4 équipage")}${kpi("Sous-charge",kg(R.under),"kg",R.under<0,"limitée par "+(R.limBy==="Z"?"ZFW":R.limBy==="T"?"TOW":"LW"))}</div>${msgs.join("")}`;
+  ${kpi("Délestage",kg(R.trip),"kg",false,"")}${kpi("MAC ZFW / TOW",fmt(R.zmac)+" / "+fmt(R.tmac),"%",false,"limites "+fmt(13.8)+"–36 %")}${kpi("TOB",tob,"",false,`${R.adtN}/${R.chdN}/${R.infN}`)}${kpi("POB",tob+4,"",false,"TOB + 4 équipage")}${kpi("Sous-charge",kg(R.under),"kg",R.under<0,"limitée par "+(R.limBy==="Z"?"ZFW":R.limBy==="T"?"TOW":"LW"))}</div>${lsCheck(R)}`;
 calcPerf()}
+function lsCheck(R){const L=H().ls(),seated=Object.keys(L.seats||{}).length,need=R.adtN+R.chdN,b=L.bag||{},ok=!R.err.length;
+ const st=ok?`<div class="lsOk">✓ Loadsheet exécuté — aucune erreur</div>`:`<div class="alert"><b>Loadsheet : ${R.err.length} erreur(s)</b></div>`;
+ return `<div class="lsChk"><h3>Contrôle loadsheet</h3>${st}
+  <div class="chkRow"><span>Vol</span><b>${esc((L.flt||"----").toUpperCase())} · ${esc((L.from||"XXXX").toUpperCase())}–${esc((L.to||"XXXX").toUpperCase())} · ${esc(R.ac.reg)} · ${esc((L.date||"").toUpperCase())}</b></div>
+  <div class="chkRow"><span>Places attribuées</span><b>${seated} / ${need}${L.seatShort?` — ${L.seatShort} sans place`:""}</b></div>
+  <div class="chkRow"><span>Soutes 5 / 6 / 7</span><b>${kg(+b["5"]||0)} / ${kg(+b["6"]||0)} / ${kg(+b["7"]||0)} kg</b></div>
+  <div class="chkRow"><span>Centrage ZFW / TOW / LW</span><b>${fmt(R.zmac)} / ${fmt(R.tmac)} / ${fmt(R.lmac)} % MAC</b></div>
+  ${R.err.map(e=>`<div class="alert">${esc(e)}</div>`).join("")}${R.warn.map(w=>`<div class="note">${esc(w)}</div>`).join("")}
+  <button class="ghostBtn" onclick="Q4OPT.tab(1)">Voir le loadsheet complet →</button></div>`}
 function calcPerf(){PF={};calcTorque();calcTakeoff();calcLanding();summary()}
 function calcTorque(){const out=document.getElementById("out");if(!out)return;const oat=n(O.oat),lda=n(O.lda),flaps=O.dFlaps,mass=S.tow,pa=pressAlt(),isa=15-1.98*(pa/1000),cap=isa+35,M=MAX();
  const head=`<h3>Torque · ATM</h3>`+kpi("Masse décollage",kg(mass),"kg",mass>M.tow,"max "+kg(M.tow)+" kg");
@@ -145,5 +165,5 @@ function summary(){const o=document.getElementById("pout");if(!o)return;const a=
   if(over)h+=`<div class="alert">Distance d'atterrissage factorisée supérieure à la piste disponible.</div>`}
  else h+=`<div class="alert">Atterrissage : ${esc(PF.ldErr||"n/d")}</div>`;
  o.innerHTML=h+`<div class="info">Détails dans les onglets Torque, Décollage et Atterrissage.</div>`}
-window.Q4OPT={route(h){if(h==="opt"){page();return true}return false}};
+window.Q4OPT={tab:i=>show(i),route(h){if(h==="opt"){page();return true}return false}};
 })();
