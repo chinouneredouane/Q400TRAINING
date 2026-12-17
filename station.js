@@ -307,6 +307,10 @@ const CHD_KG=35,INF_KG=0;
 const LS0=()=>({reg:0,flt:"",date:"",from:"",to:"",obs:false,pax:{},chd:{},inf:"",seats:{},opsPax:"",opsBag:"",bagPcs:"",trPax:"",trBag:"",trPcs:"",bag:{},ward:0,tof:"",trip:"",taxi:"",corr:true,ai:"",kitW:"",kitI:"",rtow:"",rlw:"",check:false,mine:{}});
 if(!LS)LS=LS0();
 const saveLS=()=>{try{localStorage.setItem("q4ls",JSON.stringify(LS))}catch(e){}};
+let ACX;try{ACX=JSON.parse(localStorage.getItem("q4acidx")||"{}")}catch(e){ACX={}}
+const acReg=()=>{const wb=WB();return wb?(wb.fleet[LS.reg]||wb.fleet[0]).reg:""};
+function acLoad(){const r=ACX[acReg()];if(r){LS.ai=r.ai||"";LS.kitW=r.kitW||"";LS.kitI=r.kitI||""}else{LS.ai="";LS.kitW="";LS.kitI=""}}
+function acSave(){const reg=acReg();if(!reg)return;ACX[reg]={ai:LS.ai||"",kitW:LS.kitW||"",kitI:LS.kitI||"",t:new Date().toISOString().slice(0,16).replace("T"," ")};try{localStorage.setItem("q4acidx",JSON.stringify(ACX))}catch(e){}}
 const num=v=>{const n=parseFloat(String(v).replace(",","."));return isFinite(n)?n:0};
 function look(t,w){if(!w)return 0;if(w<0)return NaN;let p=[0,0];for(const r of t){if(w===r[0])return r[1];if(w<r[0])return +(p[1]+(r[1]-p[1])*(w-p[0])/(r[0]-p[0])).toFixed(2);p=r}return NaN}
 function parseOpsPax(t){const m=/^\s*(\d+)\s*\/\s*(\d+)\s*(?:\/\s*(\d+))?\s*$/.exec(t||"");return m?{a:+m[1],c:+m[2],i:+(m[3]||0)}:null}
@@ -454,6 +458,7 @@ function lsPage(){
  if(!PACK.data){render(crumbs([["Loadsheet"]])+`<h2>Loadsheet trainer</h2>`+locked("The loadsheet trainer"));return}
  if(!WB()){render(crumbs([["Loadsheet"]])+`<h2>Loadsheet trainer</h2><div class="lockBox"><div class="bigIcon">⬆️</div><h3>New: loadsheet trainer</h3><p>Enter the crew password once more to update the manuals on this device.</p>${unlockForm()}</div>`);return}
  const wb=WB();
+ if(ACX[acReg()])acLoad();else if(LS.ai||LS.kitW||LS.kitI)acSave();
  const inp=(id,v,ph,extra="")=>`<input class="lsIn" data-k="${id}" value="${esc(v)}" placeholder="${esc(ph||"")}" ${extra}>`;
  render(crumbs([["Loadsheet"]])+`<div class="ata">LOADSHEET · TRAINING ONLY · ${esc(wb.src)}</div><h2>Loadsheet trainer</h2>
  <div class="qtabs"><a href="#ls" class="on">Loadsheet</a><a href="#ls-tables">Index tables</a></div>
@@ -467,22 +472,28 @@ function lsPage(){
    <label>CREW <span class="ro">2/2</span></label>
    <label class="chkL"><input type="checkbox" class="lsIn" data-k="obs" ${LS.obs?"checked":""}> OBSERVER (${wb.observer.kg} kg)</label>
   </div></div>
- <label class="chkL modeL"><input type="checkbox" class="lsIn" data-k="corr" ${LS.corr!==false?"checked":""}> <b>Index correction</b>: aircraft index + flight kit → corrected index (untick for the standard loadsheet)</label>
- ${LS.corr!==false?`<div class="zones">
-  <label class="zone wide"><span>Aircraft index (DOI)</span>${inp("ai",LS.ai||"",String((wb.fleet[LS.reg]||wb.fleet[0]).doi),'inputmode="decimal"')}<small>blank = ${esc((wb.fleet[LS.reg]||wb.fleet[0]).reg)} value</small></label>
-  <label class="zone wide"><span>Flight kit weight (kg)</span>${inp("kitW",LS.kitW||"","0",'inputmode="decimal"')}<small>+ added, − removed</small></label>
-  <label class="zone wide"><span>Flight kit index</span>${inp("kitI",LS.kitI||"","0.00",'inputmode="decimal"')}<small>± index change</small></label>
- </div>`:""}
- <h3 class="qh">Load from OPS</h3>
- <div class="zones">
-  <label class="zone wide"><span>PAX adult/child/infant</span>${inp("opsPax",LS.opsPax||"","45/10/02")}<small>adult ${wb.paxKg} · child ${CHD_KG} · infant ${INF_KG} kg</small></label>
-  <label class="zone wide"><span>BAGGAGE kg/pieces</span>${inp("opsBag",LS.opsBag||"","600/40")}<small>weight / pieces → hold 6</small></label>
-  <label class="zone wide"><span>WCHR <small>wheelchair, incl. in adults</small></span>${inp("wchr",LS.wchr||"","0",'inputmode="numeric" type="number" min="0"')}<small>seated away from door rows</small></label>
-  <label class="zone wide"><span>TRANSIT PAX adult/child/infant</span>${inp("trPax",LS.trPax||"","08/02/00")}<small>passengers staying on board</small></label>
-  <label class="zone wide"><span>TRANSIT BAGGAGE kg/pieces</span>${inp("trBag",LS.trBag||"","200/15")}<small>weight / pieces → hold 7</small></label>
+ <h3 class="qh">Quick entry <small>fuel and OPS message</small></h3>
+ <div class="qe qe3">
+  <label class="zone"><span>TOF</span>${inp("tof",LS.tof,"3000",'inputmode="numeric" type="number" min="0"')}</label>
+  <label class="zone"><span>TRIP</span>${inp("trip",LS.trip,"1200",'inputmode="numeric" type="number" min="0"')}</label>
+  <label class="zone"><span>TAXI</span>${inp("taxi",LS.taxi,"90",'inputmode="numeric" type="number" min="0"')}</label>
+ </div>
+ <div class="qe qe2">
+  <label class="zone"><span>PAX A/C/I</span>${inp("opsPax",LS.opsPax||"","45/10/02")}</label>
+  <label class="zone"><span>BAG kg/pcs <small>→ 6</small></span>${inp("opsBag",LS.opsBag||"","600/40")}</label>
+  <label class="zone"><span>TRANSIT A/C/I</span>${inp("trPax",LS.trPax||"","08/02/00")}</label>
+  <label class="zone"><span>TR BAG kg/pcs <small>→ 7</small></span>${inp("trBag",LS.trBag||"","200/15")}</label>
+  <label class="zone"><span>WCHR <small>in adults</small></span>${inp("wchr",LS.wchr||"","0",'inputmode="numeric" type="number" min="0"')}</label>
+  <div class="zone qeNote">adult ${wb.paxKg} · child ${CHD_KG} · infant ${INF_KG} kg</div>
  </div>
  <div class="btnRow"><button class="btn" id="lsDist">⇣ Distribute in cabin and holds</button></div>
  <p class="src" style="margin-top:4px">Seats all passengers (boarding + transit) on the seat map, spread over zones 0a–0g in proportion to the seats (window seats first; infants on adults' laps). Transit baggage goes in hold 7 (max 454 kg), boarding baggage in hold 6, then 5. Holds 6 + 7 together max 1724 kg. Adjust the zones below as you want.</p>
+ <label class="chkL modeL"><input type="checkbox" class="lsIn" data-k="corr" ${LS.corr!==false?"checked":""}> <b>Index correction</b>: aircraft index + flight kit → corrected index (untick for the standard loadsheet)</label>
+ ${LS.corr!==false?`<div class="qe qe3">
+  <label class="zone"><span>Aircraft index</span>${inp("ai",LS.ai||"",String((wb.fleet[LS.reg]||wb.fleet[0]).doi),'inputmode="decimal"')}<small>blank = ${esc((wb.fleet[LS.reg]||wb.fleet[0]).doi)}</small></label>
+  <label class="zone"><span>Kit weight kg</span>${inp("kitW",LS.kitW||"","0",'inputmode="decimal"')}<small>± kg</small></label>
+  <label class="zone"><span>Kit index</span>${inp("kitI",LS.kitI||"","0.00",'inputmode="decimal"')}<small>± index</small></label>
+ </div><p class="src" id="acSaved">${ACX[acReg()]?`💾 Saved for ${esc(acReg())} on this device (${esc(ACX[acReg()].t)} UTC) — used again next time this aircraft is chosen.`:`💾 Values you type are saved for ${esc(acReg())} on this device and used again next time.`}</p>`:""}
  <h3 class="qh">Cabin seating <small>74 Y · zones 0a–0g · tap a seat to change it</small></h3>
  <div class="seatCard">${SEATLEG}<div id="seatMapBox">${seatMap(false,true)}</div>
   <div class="btnRow"><button class="btn ghost sm" id="seatClear">Clear seats</button><button class="btn ghost sm" id="seatPrint">🖨 Print seating plan</button></div>
@@ -493,11 +504,8 @@ function lsPage(){
   <label class="zone wide"><span>Transit pieces</span>${inp("trPcs",LS.trPcs||"","0",'inputmode="numeric" type="number" min="0"')}<small>transit baggage</small></label>
   <label class="zone wide"><span>Wardrobe</span>${inp("ward",LS.ward||"","0",'inputmode="numeric" type="number" min="0" max="72"')}<small>max ${wb.wardrobe.max}</small></label></div>
  <div class="tip">${esc(wb.bagRule)}.</div>
- <h3 class="qh">Fuel <small>kg — from your OFP</small></h3>
+ <h3 class="qh">Performance limits <small>optional</small></h3>
  <div class="zones">
-  <label class="zone wide"><span>TOF (take-off fuel)</span>${inp("tof",LS.tof,"3000",'inputmode="numeric" type="number" min="0"')}</label>
-  <label class="zone wide"><span>TRIP FUEL</span>${inp("trip",LS.trip,"1200",'inputmode="numeric" type="number" min="0"')}</label>
-  <label class="zone wide"><span>Taxi fuel</span>${inp("taxi",LS.taxi,"90",'inputmode="numeric" type="number" min="0"')}</label>
   <label class="zone wide"><span>RTOW (performance) <small>optional</small></span>${inp("rtow",LS.rtow,String(wb.limits.MTOW),'inputmode="numeric" type="number"')}</label>
   <label class="zone wide"><span>RLW (performance) <small>optional</small></span>${inp("rlw",LS.rlw,String(wb.limits.MLW),'inputmode="numeric" type="number"')}</label>
  </div>
@@ -506,8 +514,10 @@ function lsPage(){
  <div id="lsOut"></div>
  <div class="btnRow"><button class="btn" id="lsPrint">🖨 Print loadsheet (A4)</button><button class="btn ghost" id="lsReset">Reset</button><a class="btn ghost" href="#ls-tables">Index tables</a></div>
  <p class="src">Training aid built from ${esc(wb.src)}. Uses the certified CG limits; the operational envelope on the company trim sheet is tighter. Never use for dispatch.</p>`);
- document.querySelectorAll(".lsIn").forEach(e=>{const h=()=>{const k=e.dataset.k,v=e.type==="checkbox"?e.checked:e.value;if(k.includes(".")){const[a,b]=k.split(".");(LS[a]=LS[a]||{})[b]=v}else LS[k]=v;saveLS();if(k==="corr"||k==="reg")lsPage();else lsOut()};e.oninput=h;e.onchange=h});
- $("#lsReset").onclick=()=>{LS=LS0();saveLS();lsPage()};$("#lsDist").onclick=lsDistribute;$("#seatClear").onclick=()=>{LS.seats={};LS.seatShort=0;saveLS();lsPage()};$("#seatPrint").onclick=lsPrintSeats;
+ const regAtRender=acReg();
+ document.querySelectorAll(".lsIn").forEach(e=>{const h=()=>{const k=e.dataset.k,v=e.type==="checkbox"?e.checked:e.value;if(!e.isConnected||((k==="ai"||k==="kitW"||k==="kitI")&&acReg()!==regAtRender))return;if(k.includes(".")){const[a,b]=k.split(".");(LS[a]=LS[a]||{})[b]=v}else LS[k]=v;if(k==="ai"||k==="kitW"||k==="kitI"){acSave();const a=document.getElementById("acSaved");if(a)a.textContent=`💾 Saved for ${acReg()} on this device (${ACX[acReg()].t} UTC) — used again next time this aircraft is chosen.`}
+ if(k==="reg")acLoad();saveLS();if(k==="corr"||k==="reg")lsPage();else lsOut()};e.oninput=h;e.onchange=h});
+ $("#lsReset").onclick=()=>{const reg=LS.reg,corr=LS.corr;LS=LS0();LS.reg=reg;LS.corr=corr;acLoad();saveLS();lsPage()};$("#lsDist").onclick=lsDistribute;$("#seatClear").onclick=()=>{LS.seats={};LS.seatShort=0;saveLS();lsPage()};$("#seatPrint").onclick=lsPrintSeats;
  $("#seatMapBox").onclick=e=>{const g=e.target.closest(".st");if(!g)return;const id=g.dataset.s;LS.seats=LS.seats||{};const v=CYCLE[LS.seats[id]||""];if(v)LS.seats[id]=v;else delete LS.seats[id];LS.seatShort=0;saveLS();$("#seatMapBox").innerHTML=seatMap(false,true);lsOut()};$("#lsPrint").onclick=lsPrintNow;
  lsOut();
 }
