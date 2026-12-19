@@ -182,7 +182,7 @@ function wireSearch(inp,out,only){
   out.querySelectorAll("a[data-hl]").forEach(a=>a.onclick=()=>{pendingHL=a.dataset.hl})},250)};
 }
 function unlockPage(){
- const old=PACK.data&&(!PACK.data.qrh||!PACK.data.sysimg||!PACK.data.wb||!PACK.data.ofp||!PACK.data.opt);
+ const old=PACK.data&&(!PACK.data.qrh||!PACK.data.sysimg||!PACK.data.wb||!PACK.data.ofp||!PACK.data.opt||!PACK.data.opt.apt);
  render(crumbs([["Unlock manuals"]])+`<h2>Unlock the manuals</h2>${old?`<div class="lockBox"><div class="bigIcon">⬆️</div><h3>Update available</h3><p>The QRH, system diagrams, loadsheet, OFP and OPT were added. Enter the crew password once more to update the manuals on this device.</p>${unlockForm()}</div>`:PACK.data?`<div class="card"><h3>✓ Manuals unlocked on this device</h3><p>QRH, MEL guide, AFM, AOM, MEL Procedures and system diagrams work offline.</p><div class="btnRow"><a class="btn" href="#qrh">QRH</a><a class="btn ghost" href="#mel">MEL guide</a><a class="btn ghost" href="#lib">Library</a></div></div>`:locked("The AFM, AOM and MEL")}`,unlockPage);
 }
 /* ---------- QRH ---------- */

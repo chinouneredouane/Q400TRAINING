@@ -16,11 +16,12 @@ Offline pilot web app (PWA) for the **Dash 8-Q400 type-rating ground course** of
 - Updating: devices that unlocked an older pack are asked for the crew password once more.
 
 ## OPT — Q400 performance (🛫 OPT)
-- Same organisation as the crew "Dash8-Q400 Performance Tool": tabs **Masse · Loadsheet · Torque · Décollage · Atterrissage**, Domestic Airlines header.
-- Masses come from the Q400 STATION loadsheet (same data on both pages): quick entry (TOF, délestage, taxi, PAX, bagages, transit, WCHR), corrected basic weight, ZFW / TOW / LW, MAC, underload.
-- Départ / Destination aerodromes from OM C (elevation and runway length filled in).
-- Torque ATM (assumed temperature, 90 % floor), runway mass limit (ASDA/TODA, flaps 5/10/15), take-off and landing speeds, landing distance ×1.15 — same tables and method as the crew tool (results checked identical).
-- Loadsheet tab = the full loadsheet (seat map, holds, index, CG graph, print).
+Full-screen dark tool laid out like the company iPad OPT, with a **⌂ Q400 STATION** button to go home.
+- **TKO Dispatch** — ARPT / RWY / INTX / COND / WIND / OAT / QNH, NTOP bleed OFF/ON, ATM, flaps OPT/5/10/15, A/C config (MEL/CDL), A/I. ASDA/TODA corrected for line-up (AOM 1.9.2), intersection, NOTAM, wind and slope (AOM 4.1.2.1), MEL factors; mass limits (AOM 4.1.2.2); assumed temperature and torque (AOM 4.10 Tables 1/1a, 90 % floor); V-speeds (AOM 4.5). Max TOW is sent to the loadsheet as RTOW.
+- **LDG Dispatch / LDG Enroute** — unfactored distance (AOM 4.4.3) corrected for wind and slope; dispatch × 1.43 (× 1.15 wet), actual × 1.15; MEL corrections (AOM 4.12); max landing weight for the runway (sent as RLW); VREF / VGA.
+- **WGT & Balance** — SETUP / PAX / CARGO / OTHER / FUEL / LOADSHEET; entries go to the Q400 STATION loadsheet and run at once.
+- **ARPT Info, Add Airport (runway + obstacles), NOTAM, MEL, CDL, Send Output** (copy / share / print).
+- Airport base: company OPT database (2019) + OM C aerodromes; user airports and NOTAM are stored on the device. All data is inside the encrypted pack.
 
 ## OFP — operational flight plan (🗺 OFP)
 - Fuel planning from **AOM chapter 5** tables: climb (types I–III, 900/850 RPM, bleed NORM/MIN), cruise (LRC, ISC, HSC, MCR), descent (types I–V), holding (final reserve and 5-min contingency) and alternate planning, all interpolated in ISA deviation, mass and flight level, with the AOM allowances.
