@@ -665,6 +665,7 @@ window.Q4S={
   if((m=/^mel-(\d{2})-(\d+)$/.exec(h))){melItem(m[1],+m[2]);return true}
   if(h==="lib"){libHome();return true}
   if(h==="unlock"){unlockPage();return true}
+  if(window.Q4PREM&&Q4PREM.route(h))return true;
   if(window.Q4OFP&&Q4OFP.route(h))return true;
   if(window.Q4OPT&&Q4OPT.route(h))return true;
   if(h==="ls"){LS_TARGET=null;lsPage();return true}

@@ -1,6 +1,6 @@
 // Q400 STATION — offline service worker.
 // Bump VERSION whenever any app file changes so installed copies update.
-const VERSION = "q400-v28";
+const VERSION = "q400-v29";
 importScripts("files.js");
 const FILES = self.Q4FILES;
 
@@ -31,6 +31,7 @@ self.addEventListener("message", e => {
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
+  if (/premium\.enc$/.test(new URL(req.url).pathname)) return; // 16 MB, kept decrypted in IndexedDB by premium.js
   // Pages: always answer from the saved app (works in airplane mode).
   if (req.mode === "navigate") {
     // Online: fresh page (so updates show at once); offline: saved page.

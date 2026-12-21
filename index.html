@@ -418,6 +418,17 @@ select.o2in{appearance:none;-webkit-appearance:none;background-image:linear-grad
 .o2lock{padding:30px 16px;max-width:620px;margin:0 auto}
 @media(max-width:900px){.o2grid{grid-template-columns:1fr 1fr}.o2w{grid-column:1/-1}.o2wbg{grid-template-columns:1fr}}
 @media(max-width:600px){.o2grid{grid-template-columns:1fr}.o2title{font-size:12.5px}.o2home{font-size:11px;padding:5px 8px}.o2bar button{min-width:0;flex:1 1 30%;padding:7px 6px;font-size:12.5px}.o2tabs{gap:5px;padding-left:6px;padding-right:6px}.o2tabs button{min-width:0;font-size:12px;padding:8px 4px}.o2prof em{display:none}.o2pf{display:none}.o2paxh,.o2pax{grid-template-columns:90px 1fr 1fr 1fr}.o2wbL .o2row{grid-template-columns:96px 1fr auto}.o2obs{grid-template-columns:1fr 1fr}}
+
+/* ===== OPT PREMIUM (crew page shown unchanged in a frame) ===== */
+body.premMode header.top,body.premMode nav.bottom,body.premMode #nav,body.premMode .scrim{display:none!important}
+body.premMode main{max-width:none;padding:0;margin:0}body.premMode{overflow:hidden}
+.prem{position:fixed;inset:0;display:flex;flex-direction:column;background:#000;z-index:5}
+.premBar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:5px 10px;background:#121317;border-bottom:1px solid #2e323b;color:#f2f3f5;font:700 13px -apple-system,Segoe UI,Roboto,sans-serif;letter-spacing:.5px}
+.premBar .o2home{justify-self:start;font-size:12px;font-weight:700;color:#f2f3f5;text-decoration:none;background:#2b2e36;border:1px solid #3c404a;border-radius:999px;padding:5px 10px;white-space:nowrap}.premBar .o2home:hover{background:#0a84ff}
+.premFrame{flex:1;width:100%;border:0;background:#fff}
+.premLock{max-width:460px;margin:8vh auto;padding:24px;background:#1c1e24;border:1px solid #33363f;border-radius:14px;color:#f2f3f5;text-align:center;font:15px -apple-system,Segoe UI,Roboto,sans-serif}
+.premLock form{display:flex;gap:8px;margin-top:14px}.premLock input{flex:1;padding:10px;border-radius:8px;border:1px solid #3c404a;background:#2b2e36;color:#fff;font-size:15px}
+.premLock button{padding:10px 18px;border:0;border-radius:8px;background:#0a84ff;color:#fff;font-weight:700}.premSt{margin-top:12px;color:#9aa0ab;font-size:13px}.premErr{color:#ff6b62}
 </style>
 </head>
 <body>
@@ -425,7 +436,7 @@ select.o2in{appearance:none;-webkit-appearance:none;background-image:linear-grad
   <button class="menuBtn" id="menuBtn" aria-label="Open chapters">☰</button>
   <h1><span>Q400</span> STATION <small>Domestic Airlines · Type Rating Ground Course</small></h1>
   <div class="prog" title="Chapters completed"><div class="bar"><i id="progBar"></i></div><span id="progTxt">0/24</span></div>
-  <nav class="tabs" aria-label="Sections"><a data-tab="course" href="#home">📖 Course</a><a data-tab="qrh" href="#qrh">⚡ QRH</a><a data-tab="opt" href="#opt">🛫 OPT</a><a data-tab="ofp" href="#ofp">🗺 OFP</a><a data-tab="ls" href="#ls">⚖ Load</a><a data-tab="mel" href="#mel">🛠 MEL</a><a data-tab="afm" href="#lib-afm">📘 AFM</a><a data-tab="aom" href="#lib-aom">📗 AOM</a><a data-tab="exam" href="#exam">✎ Exam</a></nav>
+  <nav class="tabs" aria-label="Sections"><a data-tab="course" href="#home">📖 Course</a><a data-tab="qrh" href="#qrh">⚡ QRH</a><a data-tab="opt" href="#opt">🛫 OPT</a><a data-tab="premium" href="#premium">💎 OPT PREMIUM</a><a data-tab="ofp" href="#ofp">🗺 OFP</a><a data-tab="ls" href="#ls">⚖ Load</a><a data-tab="mel" href="#mel">🛠 MEL</a><a data-tab="afm" href="#lib-afm">📘 AFM</a><a data-tab="aom" href="#lib-aom">📗 AOM</a><a data-tab="exam" href="#exam">✎ Exam</a></nav>
   <a class="badge" id="offBadge" href="#offline" title="Offline status">Online</a>
 </header>
 <div class="scrim" id="scrim"></div>
@@ -435,7 +446,7 @@ select.o2in{appearance:none;-webkit-appearance:none;background-image:linear-grad
 </div>
 <nav class="bottom" aria-label="Sections"><a data-tab="course" href="#home"><span>📖</span>Course</a><a data-tab="qrh" href="#qrh"><span>⚡</span>QRH</a><a data-tab="mel" href="#mel"><span>🛠</span>MEL</a><a data-tab="afm" href="#lib-afm"><span>📘</span>AFM</a><a data-tab="aom" href="#lib-aom"><span>📗</span>AOM</a><a data-tab="exam" href="#exam"><span>✎</span>Exam</a></nav>
 <script src="files.js"></script>
-<script src="station.js"></script><script src="ofp.js"></script><script src="opt.js"></script>
+<script src="station.js"></script><script src="ofp.js"></script><script src="opt.js"></script><script src="premium.js"></script>
 <script src="app.js"></script>
 <script src="data/ch01.js"></script>
 <script src="data/ch02.js"></script>

@@ -15,6 +15,11 @@ Offline pilot web app (PWA) for the **Dash 8-Q400 type-rating ground course** of
 - **Perf · Diagrams**: QRH performance charts and tables, icing pages, system schematics and annunciator pages as images (zoom, rotate).
 - Updating: devices that unlocked an older pack are asked for the crew password once more.
 
+## OPT PREMIUM (💎)
+The crew "OPT PREMIUM Q400" page, shown unchanged and full screen with a ⌂ Q400 STATION button.
+It contains AFM chart pages, so it is stored only encrypted (`premium.enc`, AES-256-GCM, crew password).
+It downloads once per device (16 MB) and then works offline.
+
 ## OPT — Q400 performance (🛫 OPT)
 Full-screen dark tool laid out like the company iPad OPT, with a **⌂ Q400 STATION** button to go home.
 - **TKO Dispatch** — ARPT / RWY / INTX / COND / WIND / OAT / QNH, NTOP bleed OFF/ON, ATM, flaps OPT/5/10/15, A/C config (MEL/CDL), A/I. ASDA/TODA corrected for line-up (AOM 1.9.2), intersection, NOTAM, wind and slope (AOM 4.1.2.1), MEL factors; mass limits (AOM 4.1.2.2); assumed temperature and torque (AOM 4.10 Tables 1/1a, 90 % floor); V-speeds (AOM 4.5). Max TOW is sent to the loadsheet as RTOW.
